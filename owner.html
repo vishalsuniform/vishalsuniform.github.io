@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Owner Dashboard — Vishal's Uniform</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+  body { font-family: system-ui, -apple-system, sans-serif; margin: 0; }
+</style>
+</head>
+<body class="bg-gray-100">
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useEffect, useRef } = React;
+
+// ============ CONFIG — REPLACE THESE TWO ============
+const SUPABASE_URL = "https://hbrkvzieqrsaokdrsyox.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_xRJL-fhhHtM1C_nBz1zHzg_gd5OXDeq";
+const BUCKET = "uniform-images";
+// ====================================================
+
+const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+const fmt = (n) => '₹' + Number(n || 0).toLocaleString('en-IN');
+
+// ---------- Auth + owner gate ----------
+function useAuth() {
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data }) => {
+      setUser(data?.user || null);
+      setLoading(false);
+    });
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => {
+      setUser(session?.user || null);
+    });
+    return () => sub?.subscription?.unsubscribe();
+  }, []);
+  return { user, loading };
+}
+
+// ---------- Image upload ----------
+async function uploadImage(file, folder) {
+  if (!file) return null;
+  const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
+  const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
+  const { error } = await supabase.storage.from(BUCKET).upload(path, file, {
+    cacheControl: '3600',
+    upsert: false,
+  });
+  if (error) throw error;
+  const { data } = supabase.storage.from(BUCKET).getPublicUrl(path);
+  return data.publicUrl;
+}
+
+// ---------- Small UI helpers ----------
+function Btn({ children, onClick, className = '', type = 'button', disabled }) {
+  return (
+    <button type={type} onClick={onClick} disabled={disabled}
+      className={`px-3 py-1.5 rounded-md text-sm font-medium transition disabled:opacity-50 ${className}`}>
+      {children}
+    </button>
+  );
+}
+
+function Field({ label, children }) {
+  return (
+    <label className="block mb-3">
+      <span className="block text-xs font-semibold text-gray-600 mb-1">{label}</span>
+      {children}
+    </label>
+  );
+}
+
+const inputCls = "w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400 bg-white";
+
+function ImageUpload({ value, onChange, folder }) {
+  const [busy, setBusy] = useState(false);
+  const fileRef = useRef(null);
+
+  const pick = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setBusy(true);
+    try {
+      const url = await uploadImage(file, folder);
+      onChange(url);
+    } catch (err) {
+      alert('Upload failed: ' + err.message);
+    } finally {
+      setBusy(false);
+      if (fileRef.current) fileRef.current.value = '';
+    }
+  };
+
+  return (
+    <div>
+      {value && (
+        <div className="mb-2">
+          <img src={value} alt="preview" className="h-24 w-24 object-contain border rounded bg-white" />
+        </div>
+      )}
+      <input ref={fileRef} type="file" accept="image/*" onChange={pick} className="text-sm" />
+      {busy && <span className="text-xs text-blue-600 ml-2">Uploading…</span>}
+      {value && (
+        <Btn onClick={() => onChange('')} className="text-red-600 hover:bg-red-50 ml-2">Remove</Btn>
+      )}
+    </div>
+  );
+}
+
+// ---------- Login screen ----------
+function Login({ onDone }) {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setBusy(true); setErr('');
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    setBusy(false);
+    if (error) { setErr(error.message); return; }
+    onDone();
+  };
+
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-gray-100 p-4">
+      <form onSubmit={submit} className="bg-white p-6 rounded-xl shadow w-full max-w-sm">
+        <h1 className="text-xl font-bold mb-1">Owner Dashboard</h1>
+        <p className="text-xs text-gray-500 mb-4">Vishal's Uniform</p>
+        <Field label="Email">
+          <input className={inputCls} type="email" value={email} onChange={e => setEmail(e.target.value)} required />
+        </Field>
+        <Field label="Password">
+          <input className={inputCls} type="password" value={password} onChange={e => setPassword(e.target.value)} required />
+        </Field>
+        {err && <p className="text-red-600 text-sm mb-3">{err}</p>}
+        <Btn type="submit" disabled={busy} className="w-full bg-blue-600 text-white hover:bg-blue-700 py-2">
+          {busy ? 'Signing in…' : 'Sign in'}
+        </Btn>
+      </form>
+    </div>
+  );
+}
+
+// ---------- Owner gate (claim first time) ----------
+function useOwner(user) {
+  const [isOwner, setIsOwner] = useState(null);
+  useEffect(() => {
+    if (!user) { setIsOwner(false); return; }
+    (async () => {
+      const { data, error } = await supabase.from('owner_settings').select('*').limit(1);
+      if (error) { setIsOwner(false); return; }
+      if (!data || data.length === 0) {
+        // first login ever → claim
+        const { error: insErr } = await supabase.from('owner_settings').insert({ owner_user_id: user.id });
+        setIsOwner(!insErr);
+      } else {
+        setIsOwner(data[0].owner_user_id === user.id);
+      }
+    })();
+  }, [user]);
+  return isOwner;
+}
+
+// ---------- Schools list ----------
+function SchoolsPanel({ onOpenSchool }) {
+  const [schools, setSchools] = useState([]);
+  const [showNew, setShowNew] = useState(false);
+  const [form, setForm] = useState({ name: '', slug: '', color: '', house_colors: '', logo_url: '', is_active: true, sort_order: 0 });
+  const [busy, setBusy] = useState(false);
+
+  const load = async () => {
+    const { data } = await supabase.from('schools').select('*').order('sort_order', { ascending: true });
+    setSchools(data || []);
+  };
+  useEffect(() => { load(); }, []);
+
+  const create = async () => {
+    if (!form.name.trim()) return alert('Name required');
+    setBusy(true);
+    const slug = form.slug.trim() || form.name.toLowerCase().replace(/\s+/g, '-');
+    const { error } = await supabase.from('schools').insert({ ...form, slug });
+    setBusy(false);
+    if (error) return alert(error.message);
+    setForm({ name: '', slug: '', color: '', house_colors: '', logo_url: '', is_active: true, sort_order: 0 });
+    setShowNew(false);
+    load();
+  };
+
+  return (
+    <div>
+      <div className="flex justify-between items-center mb-4">
+        <h2 className="text-xl font-bold">Schools</h2>
+        <Btn onClick={() => setShowNew(v => !v)} className="bg-blue-600 text-white hover:bg-blue-700">
+          {showNew ? 'Cancel' : '+ New School'}
+        </Btn>
+      </div>
+
+      {showNew && (
+        <div className="bg-white p-4 rounded-xl shadow mb-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <Field label="School name *">
+              <input className={inputCls} value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} />
+            </Field>
+            <Field label="Slug (URL-safe, optional)">
+              <input className={inputCls} value={form.slug} onChange={e => setForm({ ...form, slug: e.target.value })} />
+            </Field>
+            <Field label="Brand colour (hex, optional)">
+              <input className={inputCls} value={form.color} onChange={e => setForm({ ...form, color: e.target.value })} placeholder="#1E3A8A" />
+            </Field>
+            <Field label="House colours (comma separated, optional)">
+              <input className={inputCls} value={form.house_colors} onChange={e => setForm({ ...form, house_colors: e.target.value })} placeholder="Red, Blue, Green" />
+            </Field>
+          </div>
+          <Field label="Logo">
+            <ImageUpload value={form.logo_url} onChange={v => setForm({ ...form, logo_url: v })} folder="schools" />
+          </Field>
+          <div className="flex items-center gap-4 mt-2">
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={form.is_active} onChange={e => setForm({ ...form, is_active: e.target.checked })} />
+              Active
+            </label>
+            <Field label="Sort order">
+              <input className="border rounded px-2 py-1 text-sm w-24" type="number" value={form.sort_order} onChange={e => setForm({ ...form, sort_order: Number(e.target.value) })} />
+            </Field>
+          </div>
+          <Btn onClick={create} disabled={busy} className="mt-3 bg-green-600 text-white hover:bg-green-700">
+            {busy ? 'Saving…' : 'Save school'}
+          </Btn>
+        </div>
+      )}
+
+      <div className="space-y-2">
+        {schools.map(s => (
+          <div key={s.id} className="bg-white p-3 rounded-lg shadow flex items-center gap-3">
+            {s.logo_url && <img src={s.logo_url} className="h-10 w-10 object-contain rounded" />}
+            <div className="flex-1">
+              <div className="font-semibold">{s.name} {!s.is_active && <span className="text-xs text-gray-400">(inactive)</span>}</div>
+              <div className="text-xs text-gray-500">/{s.slug} {s.house_colors ? '· Houses: ' + s.house_colors : ''}</div>
+            </div>
+            <Btn onClick={() => onOpenSchool(s)} className="bg-gray-100 hover:bg-gray-200">Open</Btn>
+          </div>
+        ))}
+        {schools.length === 0 && <p className="text-sm text-gray-500">No schools yet. Add one above.</p>}
+      </div>
+    </div>
+  );
+}
+
+// ---------- School detail (edit school + uniforms) ----------
+function SchoolDetail({ schoolId, onBack }) {
+  const [school, setSchool] = useState(null);
+  const [products, setProducts] = useState([]);
+  const [showNew, setShowNew] = useState(false);
+  const [pform, setPform] = useState({ name: '', description: '', image_url: '', size_chart: '', is_active: true, sort_order: 0 });
+  const [openProduct, setOpenProduct] = useState(null);
+  const [busy, setBusy] = useState(false);
+
+  const load = async () => {
+    const { data: s } = await supabase.from('schools').select('*').eq('id', schoolId).single();
+    setSchool(s);
+    const { data: p } = await supabase.from('products').select('*').eq('school_id', schoolId).order('sort_order', { ascending: true });
+    setProducts(p || []);
+  };
+  useEffect(() => { load(); }, [schoolId]);
+
+  if (!school) return <div className="p-4">Loading…</div>;
+
+  const saveSchool = async (patch) => {
+    setBusy(true);
+    const { error } = await supabase.from('schools').update(patch).eq('id', school.id);
+    setBusy(false);
+    if (error) return alert(error.message);
+    load();
+  };
+
+  const deleteSchool = async () => {
+    if (!confirm(`Delete "${school.name}"? This will NOT delete its uniforms automatically unless you delete them too.`)) return;
+    const { error } = await supabase.from('schools').delete().eq('id', school.id);
+    if (error) return alert(error.message);
+    onBack();
+  };
+
+  const createProduct = async () => {
+    if (!pform.name.trim()) return alert('Name required');
+    setBusy(true);
+    const { error } = await supabase.from('products').insert({ ...pform, school_id: school.id, house_color_images: {} });
+    setBusy(false);
+    if (error) return alert(error.message);
+    setPform({ name: '', description: '', image_url: '', size_chart: '', is_active: true, sort_order: 0 });
+    setShowNew(false);
+    load();
+  };
+
+  const deleteProduct = async (id) => {
+    if (!confirm('Delete this uniform and all its sizes?')) return;
+    await supabase.from('product_sizes').delete().eq('product_id', id);
+    await supabase.from('products').delete().eq('id', id);
+    load();
+  };
+
+  const houseList = (school.house_colors || '').split(',').map(x => x.trim()).filter(Boolean);
+
+  return (
+    <div>
+      <Btn onClick={onBack} className="bg-gray-100 hover:bg-gray-200 mb-3">← Back</Btn>
+
+      {/* School editor */}
+      <div className="bg-white p-4 rounded-xl shadow mb-4">
+        <h2 className="text-lg font-bold mb-2">Edit school</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <Field label="Name">
+            <input className={inputCls} defaultValue={school.name}
+              onBlur={e => e.target.value !== school.name && saveSchool({ name: e.target.value })} />
+          </Field>
+          <Field label="Slug">
+            <input className={inputCls} defaultValue={school.slug}
+              onBlur={e => e.target.value !== school.slug && saveSchool({ slug: e.target.value })} />
+          </Field>
+          <Field label="Brand colour">
+            <input className={inputCls} defaultValue={school.color || ''}
+              onBlur={e => e.target.value !== (school.color || '') && saveSchool({ color: e.target.value })} />
+          </Field>
+          <Field label="House colours (comma separated)">
+            <input className={inputCls} defaultValue={school.house_colors || ''} placeholder="Red, Blue, Green"
+              onBlur={e => e.target.value !== (school.house_colors || '') && saveSchool({ house_colors: e.target.value })} />
+          </Field>
+        </div>
+        <Field label="Logo">
+          <ImageUpload value={school.logo_url} onChange={v => saveSchool({ logo_url: v })} folder={`schools/${school.slug || school.id}`} />
+        </Field>
+        <div className="flex gap-2 mt-2">
+          <Btn onClick={() => saveSchool({ is_active: !school.is_active })} className="bg-gray-100 hover:bg-gray-200">
+            {school.is_active ? 'Deactivate' : 'Activate'}
+          </Btn>
+          <Btn onClick={deleteSchool} className="bg-red-600 text-white hover:bg-red-700">Delete school</Btn>
+        </div>
+      </div>
+
+      {/* Uniforms */}
+      <div className="flex justify-between items-center mb-3">
+        <h2 className="text-lg font-bold">Uniforms</h2>
+        <Btn onClick={() => setShowNew(v => !v)} className="bg-blue-600 text-white hover:bg-blue-700">
+          {showNew ? 'Cancel' : '+ New Uniform'}
+        </Btn>
+      </div>
+
+      {showNew && (
+        <div className="bg-white p-4 rounded-xl shadow mb-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <Field label="Uniform name *">
+              <input className={inputCls} value={pform.name} onChange={e => setPform({ ...pform, name: e.target.value })} />
+            </Field>
+            <Field label="Description">
+              <input className={inputCls} value={pform.description} onChange={e => setPform({ ...pform, description: e.target.value })} />
+            </Field>
+          </div>
+          <Field label="Size chart / measurements (optional, free text)">
+            <textarea className={inputCls} rows={3} value={pform.size_chart} onChange={e => setPform({ ...pform, size_chart: e.target.value })} />
+          </Field>
+          <Field label="Main image">
+            <ImageUpload value={pform.image_url} onChange={v => setPform({ ...pform, image_url: v })} folder={`products`} />
+          </Field>
+          <div className="flex items-center gap-4">
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={pform.is_active} onChange={e => setPform({ ...pform, is_active: e.target.checked })} />
+              Active
+            </label>
+            <Field label="Sort order">
+              <input className="border rounded px-2 py-1 text-sm w-24" type="number" value={pform.sort_order} onChange={e => setPform({ ...pform, sort_order: Number(e.target.value) })} />
+            </Field>
+          </div>
+          <Btn onClick={createProduct} disabled={busy} className="mt-3 bg-green-600 text-white hover:bg-green-700">
+            {busy ? 'Saving…' : 'Save uniform'}
+          </Btn>
+        </div>
+      )}
+
+      <div className="space-y-2">
+        {products.map(p => (
+          <div key={p.id} className="bg-white p-3 rounded-lg shadow">
+            <div className="flex items-center gap-3">
+              {p.image_url && <img src={p.image_url} className="h-14 w-14 object-contain border rounded bg-white" />}
+              <div className="flex-1">
+                <div className="font-semibold">{p.name} {!p.is_active && <span className="text-xs text-gray-400">(inactive)</span>}</div>
+                <div className="text-xs text-gray-500">{p.description}</div>
+              </div>
+              <Btn onClick={() => setOpenProduct(p)} className="bg-gray-100 hover:bg-gray-200">Edit</Btn>
+              <Btn onClick={() => deleteProduct(p.id)} className="bg-red-600 text-white hover:bg-red-700">Del</Btn>
+            </div>
+
+            {openProduct?.id === p.id && (
+              <ProductEditor product={p} houseList={houseList} onDone={() => { setOpenProduct(null); load(); }} />
+            )}
+          </div>
+        ))}
+        {products.length === 0 && <p className="text-sm text-gray-500">No uniforms yet.</p>}
+      </div>
+    </div>
+  );
+}
+
+// ---------- Product editor: details + sizes + house images ----------
+function ProductEditor({ product, houseList, onDone }) {
+  const [form, setForm] = useState({
+    name: product.name || '',
+    description: product.description || '',
+    image_url: product.image_url || '',
+    size_chart: product.size_chart || '',
+    is_active: product.is_active,
+    sort_order: product.sort_order || 0,
+  });
+  const [sizes, setSizes] = useState([]);
+  const [newSize, setNewSize] = useState({ size_label: '', price: 0, sort_order: 0 });
+  const [houseImgs, setHouseImgs] = useState(product.house_color_images || {});
+  const [busy, setBusy] = useState(false);
+
+  const loadSizes = async () => {
+    const { data } = await supabase.from('product_sizes').select('*').eq('product_id', product.id).order('sort_order', { ascending: true });
+    setSizes(data || []);
+  };
+  useEffect(() => { loadSizes(); }, [product.id]);
+
+  const save = async () => {
+    setBusy(true);
+    const { error } = await supabase.from('products').update({ ...form, house_color_images: houseImgs }).eq('id', product.id);
+    setBusy(false);
+    if (error) return alert(error.message);
+    onDone();
+  };
+
+  const addSize = async () => {
+    if (!newSize.size_label.trim()) return alert('Size label required');
+    const { error } = await supabase.from('product_sizes').insert({ ...newSize, product_id: product.id });
+    if (error) return alert(error.message);
+    setNewSize({ size_label: '', price: 0, sort_order: sizes.length });
+    loadSizes();
+  };
+
+  const updateSize = async (s, patch) => {
+    const { error } = await supabase.from('product_sizes').update(patch).eq('id', s.id);
+    if (error) return alert(error.message);
+    loadSizes();
+  };
+
+  const deleteSize = async (s) => {
+    if (!confirm(`Delete size ${s.size_label}?`)) return;
+    await supabase.from('product_sizes').delete().eq('id', s.id);
+    loadSizes();
+  };
+
+  return (
+    <div className="mt-4 border-t pt-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <Field label="Name">
+          <input className={inputCls} value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} />
+        </Field>
+        <Field label="Description">
+          <input className={inputCls} value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} />
+        </Field>
+      </div>
+      <Field label="Size chart / measurements">
+        <textarea className={inputCls} rows={3} value={form.size_chart} onChange={e => setForm({ ...form, size_chart: e.target.value })} />
+      </Field>
+      <Field label="Main image">
+        <ImageUpload value={form.image_url} onChange={v => setForm({ ...form, image_url: v })} folder={`products/${product.id}`} />
+      </Field>
+
+      {/* House colour images */}
+      {houseList.length > 0 && (
+        <div className="mb-3">
+          <div className="text-xs font-semibold text-gray-600 mb-1">House colour images</div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {houseList.map(c => (
+              <div key={c} className="border rounded p-2">
+                <div className="text-sm font-semibold mb-1">{c}</div>
+                <ImageUpload
+                  value={houseImgs[c] || ''}
+                  onChange={v => setHouseImgs({ ...houseImgs, [c]: v })}
+                  folder={`products/${product.id}/houses`}
+                />
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Sizes */}
+      <div className="mt-4">
+        <div className="text-xs font-semibold text-gray-600 mb-1">Sizes & prices</div>
+        <div className="space-y-1 mb-2">
+          {sizes.map(s => (
+            <div key={s.id} className="flex items-center gap-2">
+              <input className="border rounded px-2 py-1 text-sm w-24" defaultValue={s.size_label}
+                onBlur={e => e.target.value !== s.size_label && updateSize(s, { size_label: e.target.value })} />
+              <input className="border rounded px-2 py-1 text-sm w-28" type="number" defaultValue={s.price}
+                onBlur={e => Number(e.target.value) !== s.price && updateSize(s, { price: Number(e.target.value) })} />
+              <span className="text-xs text-gray-500">{fmt(s.price)}</span>
+              <Btn onClick={() => deleteSize(s)} className="bg-red-600 text-white hover:bg-red-700">Del</Btn>
+            </div>
+          ))}
+        </div>
+        <div className="flex items-center gap-2">
+          <input className="border rounded px-2 py-1 text-sm w-24" placeholder="Size label"
+            value={newSize.size_label} onChange={e => setNewSize({ ...newSize, size_label: e.target.value })} />
+          <input className="border rounded px-2 py-1 text-sm w-28" type="number" placeholder="Price"
+            value={newSize.price} onChange={e => setNewSize({ ...newSize, price: Number(e.target.value) })} />
+          <Btn onClick={addSize} className="bg-green-600 text-white hover:bg-green-700">+ Add size</Btn>
+        </div>
+      </div>
+
+      <div className="flex gap-2 mt-4">
+        <Btn onClick={save} disabled={busy} className="bg-blue-600 text-white hover:bg-blue-700">
+          {busy ? 'Saving…' : 'Save uniform'}
+        </Btn>
+        <Btn onClick={onDone} className="bg-gray-100 hover:bg-gray-200">Cancel</Btn>
+      </div>
+    </div>
+  );
+}
+
+// ---------- App ----------
+function App() {
+  const { user, loading } = useAuth();
+  const isOwner = useOwner(user);
+  const [openSchool, setOpenSchool] = useState(null);
+
+  if (loading) return <div className="p-6 text-center">Loading…</div>;
+  if (!user) return <Login onDone={() => {}} />;
+  if (isOwner === null) return <div className="p-6 text-center">Checking owner access…</div>;
+  if (!isOwner) return (
+    <div className="min-h-screen flex flex-col items-center justify-center p-4 text-center">
+      <h1 className="text-xl font-bold mb-2">Not authorised</h1>
+      <p className="text-gray-600 mb-4">This account ({user.email}) is not the owner.</p>
+      <Btn onClick={() => supabase.auth.signOut()} className="bg-gray-200 hover:bg-gray-300">Sign out</Btn>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen bg-gray-100">
+      <header className="bg-white shadow px-4 py-3 flex items-center justify-between sticky top-0 z-10">
+        <div>
+          <div className="font-bold">Owner Dashboard</div>
+          <div className="text-xs text-gray-500">Vishal's Uniform · {user.email}</div>
+        </div>
+        <Btn onClick={() => supabase.auth.signOut()} className="bg-gray-100 hover:bg-gray-200">Sign out</Btn>
+      </header>
+      <main className="max-w-3xl mx-auto p-4">
+        {openSchool ? (
+          <SchoolDetail schoolId={openSchool.id} onBack={() => setOpenSchool(null)} />
+        ) : (
+          <SchoolsPanel onOpenSchool={setOpenSchool} />
+        )}
+      </main>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
