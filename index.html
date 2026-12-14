@@ -151,6 +151,13 @@
   
   <!-- Babel for JSX -->
   <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+  <script type="module">
+    window.__SUPABASE_CONFIG__ = {
+      url: import.meta.env.VITE_SUPABASE_URL,
+      key: import.meta.env.VITE_SUPABASE_ANON_KEY
+    };
+  </script>
   <style>
     /* Smooth scrolling */
     html {
@@ -613,6 +620,95 @@
       0% { transform: rotate(0deg); }
       100% { transform: rotate(360deg); }
     }
+
+    .store-page {
+      min-height: 100vh;
+      background: #f7fafc;
+      padding-top: 80px;
+    }
+    .dark .store-page {
+      background: #111827;
+    }
+    .store-hero {
+      background: linear-gradient(135deg, #0f4c5c 0%, #173f5f 58%, #2f6690 100%);
+      position: relative;
+      overflow: hidden;
+    }
+    .store-hero::after {
+      content: '';
+      position: absolute;
+      width: 340px;
+      height: 340px;
+      border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 50%;
+      right: -80px;
+      top: -120px;
+      box-shadow: 0 0 0 36px rgba(255,255,255,0.04), 0 0 0 72px rgba(255,255,255,0.03);
+    }
+    .school-picker-card {
+      border: 1px solid #e2e8f0;
+      background: #ffffff;
+      transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease;
+    }
+    .dark .school-picker-card {
+      border-color: #374151;
+      background: #1f2937;
+    }
+    .school-picker-card:hover {
+      transform: translateY(-5px);
+      border-color: #3b82f6;
+      box-shadow: 0 18px 38px rgba(15, 76, 92, 0.14);
+    }
+    .store-product-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease;
+    }
+    .dark .store-product-card {
+      background: #1f2937;
+      border-color: #374151;
+    }
+    .store-product-card:hover {
+      transform: translateY(-4px);
+      border-color: #3b82f6;
+      box-shadow: 0 18px 38px rgba(15, 76, 92, 0.12);
+    }
+    .store-product-image {
+      height: 230px;
+      background: #f8fafc;
+    }
+    .dark .store-product-image {
+      background: #374151;
+    }
+    .store-product-image img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      padding: 20px;
+    }
+    .store-cart-panel {
+      position: sticky;
+      top: 104px;
+    }
+    .store-step {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #dbeafe;
+      color: #1d4ed8;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+    .dark .store-step {
+      background: #1e3a8a;
+      color: #dbeafe;
+    }
+    @media (max-width: 1023px) {
+      .store-cart-panel { position: static; }
+    }
   </style>
 </head>
 <body>
@@ -791,7 +887,28 @@ document.addEventListener('keydown', (e) => {
   
   <script type="text/babel">
     const { useState, useEffect } = React;
-    
+
+    // ========== BACKEND CONNECTION ==========
+    const supabaseClient = (window.supabase && window.__SUPABASE_CONFIG__ && window.__SUPABASE_CONFIG__.url && window.__SUPABASE_CONFIG__.key)
+      ? window.supabase.createClient(window.__SUPABASE_CONFIG__.url, window.__SUPABASE_CONFIG__.key)
+      : null;
+
+    const formatINR = (value) => '₹' + Number(value || 0).toLocaleString('en-IN');
+
+    const ORDER_STATUS = {
+      new: { label: 'New order', tone: 'bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-200' },
+      confirmed: { label: 'Confirmed', tone: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900/40 dark:text-indigo-200' },
+      preparing: { label: 'Preparing', tone: 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200' },
+      ready_school_desk: { label: 'Ready at school desk', tone: 'bg-cyan-100 text-cyan-800 dark:bg-cyan-900/40 dark:text-cyan-200' },
+      out_for_delivery: { label: 'Out for delivery', tone: 'bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-200' },
+      delivered: { label: 'Delivered', tone: 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-200' },
+      exchange_requested: { label: 'Exchange requested', tone: 'bg-orange-100 text-orange-800 dark:bg-orange-900/40 dark:text-orange-200' },
+      completed: { label: 'Completed', tone: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200' },
+      cancelled: { label: 'Cancelled', tone: 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-200' }
+    };
+
+    const DELIVERY_LABELS = { home_delivery: 'Home delivery', school_desk: 'School desk collection' };
+
     // Icons
     const MenuIcon = () => (
       <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
@@ -2309,6 +2426,76 @@ document.addEventListener('keydown', (e) => {
       }
     ];
     
+    // ========== OWNER SIGN-IN HELPERS ==========
+    const getSessionUser = () => (
+      supabaseClient
+        ? supabaseClient.auth.getUser().then(({ data }) => (data && data.user) || null).catch(() => null)
+        : Promise.resolve(null)
+    );
+
+    const AuthPanel = ({ onSuccess, compact }) => {
+      const [mode, setMode] = useState('signin');
+      const [email, setEmail] = useState('');
+      const [password, setPassword] = useState('');
+      const [busy, setBusy] = useState(false);
+      const [error, setError] = useState('');
+
+      const submit = async (event) => {
+        event.preventDefault();
+        if (!supabaseClient || busy) return;
+        setBusy(true);
+        setError('');
+        try {
+          const result = mode === 'signin'
+            ? await supabaseClient.auth.signInWithPassword({ email, password })
+            : await supabaseClient.auth.signUp({ email, password });
+          if (result.error) {
+            setError(result.error.message || 'Could not sign you in. Please try again.');
+            setBusy(false);
+            return;
+          }
+          const { data } = await supabaseClient.auth.getUser();
+          setBusy(false);
+          onSuccess((data && data.user) || null);
+        } catch (err) {
+          setError('Something went wrong. Please try again.');
+          setBusy(false);
+        }
+      };
+
+      return (
+        <form onSubmit={submit} className={`rounded-2xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 ${compact ? 'p-5' : 'p-6 md:p-8'}`}>
+          <div className="flex rounded-lg bg-gray-100 dark:bg-gray-900 p-1 mb-6">
+            {[['signin', 'Sign in'], ['signup', 'Create account']].map(([value, label]) => (
+              <button key={value} type="button" onClick={() => { setMode(value); setError(''); }}
+                className={`flex-1 rounded-md px-4 py-2 text-sm font-bold transition-colors ${mode === value ? 'bg-white dark:bg-gray-700 text-primary shadow-sm' : 'text-gray-500 dark:text-gray-400'}`}>
+                {label}
+              </button>
+            ))}
+          </div>
+          <div className="space-y-4">
+            <label className="block text-sm font-semibold text-gray-700 dark:text-gray-200">
+              Email address
+              <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)}
+                className="mt-2 w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 dark:text-white px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary" />
+            </label>
+            <label className="block text-sm font-semibold text-gray-700 dark:text-gray-200">
+              Password
+              <input type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)}
+                className="mt-2 w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 dark:text-white px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary" />
+            </label>
+          </div>
+          {error && <p className="mt-4 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 px-4 py-3 text-sm text-red-700 dark:text-red-200">{error}</p>}
+          <button type="submit" disabled={busy} className="mt-6 w-full rounded-lg bg-primary hover:bg-primary-dark disabled:opacity-60 px-6 py-3 font-bold text-white">
+            {busy ? 'Please wait…' : mode === 'signin' ? 'Sign in' : 'Create my account'}
+          </button>
+          <p className="mt-4 text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
+            Your account keeps your order history in one place, lets you track every order, and makes school-desk exchanges quick.
+          </p>
+        </form>
+      );
+    };
+
     // ========== REACT COMPONENTS ==========
     
     // Error Boundary Component
@@ -2488,15 +2675,19 @@ document.addEventListener('keydown', (e) => {
             </button>
             
             <div className="mt-8 space-y-4">
-              {['Home', 'About Us', 'Industries', 'Contact'].map((item) => (
+              {['Home', 'About Us', 'Industries', 'School Orders', 'Contact'].map((item) => (
                 <a
                   key={item}
                   href={`#${item.toLowerCase().replace(' ', '')}`}
                   onClick={(e) => {
                     e.preventDefault();
                     setIsOpen(false);
+                    if (item === 'School Orders') {
+                      onViewChange('store');
+                      window.scrollTo(0, 0);
+                      return;
+                    }
                     onViewChange('home');
-                    // Scroll to the section
                     const sectionId = item.toLowerCase().replace(' ', '');
                     const element = document.getElementById(sectionId);
                     if (element) {
@@ -2722,6 +2913,15 @@ document.addEventListener('keydown', (e) => {
               }} className="bg-primary hover:bg-primary-dark text-white text-base sm:text-lg font-normal py-3 px-5 sm:px-6 rounded-[4px] transition-all duration-300 transform hover:-translate-y-1 hover:shadow-xl inline-block w-full sm:w-auto text-center ripple press-effect">
                 View Our Services
               </a>
+              <button onClick={() => {
+                if (typeof gtag !== 'undefined') {
+                  gtag('event', 'school_store_cta_click', { 'event_category': 'School Store' });
+                }
+                onViewChange('store');
+                window.scrollTo(0, 0);
+              }} className="bg-amber-400 hover:bg-amber-300 text-slate-900 text-base sm:text-lg font-semibold py-3 px-5 sm:px-6 rounded-[4px] transition-all duration-300 transform hover:-translate-y-1 hover:shadow-xl inline-block w-full sm:w-auto text-center ripple press-effect">
+                Order School Uniforms
+              </button>
             </div>
           </div>
         </div>
@@ -3663,8 +3863,536 @@ document.addEventListener('keydown', (e) => {
       return null;
     };
     
+    const SizeGuideModal = ({ onClose }) => (
+      <div className="product-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="size-guide-title">
+        <div className="product-modal max-w-2xl">
+          <div className="p-6 md:p-8">
+            <div className="flex items-start justify-between gap-6 mb-6">
+              <div>
+                <p className="text-sm font-bold uppercase tracking-[0.18em] text-primary mb-2">Find the right fit</p>
+                <h2 id="size-guide-title" className="text-2xl font-bold text-gray-800 dark:text-white">School uniform size guide</h2>
+              </div>
+              <button onClick={onClose} className="text-gray-500 dark:text-gray-300 hover:text-gray-700 dark:hover:text-white hover-lift" aria-label="Close size guide">
+                <XIcon />
+              </button>
+            </div>
+            <p className="text-gray-600 dark:text-gray-300 mb-6">Measure over a light layer of clothing and choose the closest size. If the measurement falls between two sizes, choose the larger size for comfort.</p>
+            <div className="overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-200">
+                  <tr><th className="px-4 py-3">Size</th><th className="px-4 py-3">Chest</th><th className="px-4 py-3">Waist</th><th className="px-4 py-3">Best for</th></tr>
+                </thead>
+                <tbody className="divide-y divide-gray-200 dark:divide-gray-700 text-gray-600 dark:text-gray-300">
+                  <tr><td className="px-4 py-3 font-semibold">28</td><td className="px-4 py-3">28 in</td><td className="px-4 py-3">24 in</td><td className="px-4 py-3">Small build</td></tr>
+                  <tr><td className="px-4 py-3 font-semibold">30</td><td className="px-4 py-3">30 in</td><td className="px-4 py-3">26 in</td><td className="px-4 py-3">Growing child</td></tr>
+                  <tr><td className="px-4 py-3 font-semibold">32</td><td className="px-4 py-3">32 in</td><td className="px-4 py-3">28 in</td><td className="px-4 py-3">Regular fit</td></tr>
+                  <tr><td className="px-4 py-3 font-semibold">34</td><td className="px-4 py-3">34 in</td><td className="px-4 py-3">30 in</td><td className="px-4 py-3">Comfort fit</td></tr>
+                  <tr><td className="px-4 py-3 font-semibold">36</td><td className="px-4 py-3">36 in</td><td className="px-4 py-3">32 in</td><td className="px-4 py-3">Large build</td></tr>
+                  <tr><td className="px-4 py-3 font-semibold">38</td><td className="px-4 py-3">38 in</td><td className="px-4 py-3">34 in</td><td className="px-4 py-3">Extra room</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div className="mt-6 rounded-xl bg-blue-50 dark:bg-slate-800 p-4 text-sm text-gray-700 dark:text-gray-300">
+              Need help before ordering? Contact us and share the child's height, chest, and waist measurements.
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+
+    const StoreProductCard = ({ product, onAdd, onSizeGuide }) => {
+      const [selectedSizeId, setSelectedSizeId] = useState(product.sizes[0] ? product.sizes[0].id : null);
+      const selectedSize = product.sizes.find((size) => size.id === selectedSizeId) || product.sizes[0];
+
+      return (
+        <article className="store-product-card rounded-2xl overflow-hidden flex flex-col">
+          <div className="store-product-image">
+            <img src={product.image || 'https://images.pexels.com/photos/6347905/pexels-photo-6347905.jpeg?auto=compress&cs=tinysrgb&w=600'} alt={product.name} loading="lazy" onError={(event) => { event.currentTarget.src = 'https://images.pexels.com/photos/6347905/pexels-photo-6347905.jpeg?auto=compress&cs=tinysrgb&w=600'; }} />
+          </div>
+          <div className="p-5 flex flex-1 flex-col">
+            <div className="flex items-start justify-between gap-4 mb-2">
+              <h3 className="text-lg font-bold text-gray-800 dark:text-white">{product.name}</h3>
+              <span className="text-lg font-bold text-primary whitespace-nowrap">{selectedSize ? formatINR(selectedSize.price) : 'Ask for price'}</span>
+            </div>
+            <p className="text-sm leading-relaxed text-gray-600 dark:text-gray-300 flex-1">{product.description}</p>
+            {product.sizes.length > 0 && (
+              <div className="mt-5 grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-3 items-end">
+                <label className="text-sm font-semibold text-gray-700 dark:text-gray-200">
+                  Choose size
+                  <select value={selectedSize ? selectedSize.id : ''} onChange={(event) => setSelectedSizeId(event.target.value)} className="mt-2 w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-3 text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary">
+                    {product.sizes.map((size) => <option key={size.id} value={size.id}>{size.size_label} — {formatINR(size.price)}</option>)}
+                  </select>
+                </label>
+                <button onClick={() => onAdd(product, selectedSize)} className="rounded-lg bg-primary hover:bg-primary-dark px-4 py-3 font-bold text-white">Add to cart</button>
+              </div>
+            )}
+            <button onClick={onSizeGuide} className="mt-3 self-start text-sm font-semibold text-primary hover:text-primary-dark">View size guide</button>
+          </div>
+        </article>
+      );
+    };
+
+    const SchoolStore = ({ onBack, onViewChange }) => {
+      const [schools, setSchools] = useState(null);
+      const [loadError, setLoadError] = useState('');
+      const [selectedSchoolId, setSelectedSchoolId] = useState(null);
+      const [cart, setCart] = useState([]);
+      const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
+      const [checkoutOpen, setCheckoutOpen] = useState(false);
+      const [form, setForm] = useState({ parent_name: '', student_name: '', parent_phone: '', delivery_method: 'home_delivery', delivery_address: '', notes: '' });
+
+      useEffect(() => {
+        let active = true;
+        const loadSchools = async () => {
+          if (!supabaseClient) { if (active) setLoadError('The store is not connected to the catalogue yet. Please try again shortly.'); return; }
+          const { data, error } = await supabaseClient
+            .from('schools')
+            .select('id, name, color, logo_url, is_active, sort_order, products(id, name, description, image_url, is_active, sort_order, product_sizes(id, size_label, price, sort_order))')
+            .eq('is_active', true)
+            .eq('products.is_active', true)
+            .order('sort_order');
+          if (!active) return;
+          if (error || !data) { setLoadError('The school catalogue could not be loaded. Please refresh the page.'); return; }
+          setSchools(data.map((school) => ({
+            ...school,
+            products: (school.products || [])
+              .slice()
+              .sort((a, b) => a.sort_order - b.sort_order)
+              .map((product) => ({
+                ...product,
+                sizes: (product.product_sizes || []).slice().sort((a, b) => a.sort_order - b.sort_order)
+              }))
+          })));
+        };
+        loadSchools();
+        return () => { active = false; };
+      }, []);
+
+      const selectedSchool = schools ? schools.find((school) => school.id === selectedSchoolId) : null;
+      const cartTotal = cart.reduce((total, item) => total + item.size.price * item.quantity, 0);
+      const cartCount = cart.reduce((total, item) => total + item.quantity, 0);
+
+      const chooseSchool = (schoolId) => {
+        setSelectedSchoolId(schoolId);
+        setCart([]);
+        setCheckoutOpen(false);
+        setOrderResult(null);
+        window.scrollTo(0, 0);
+      };
+
+      const addToCart = (product, size) => {
+        if (!size) return;
+        setCart((currentCart) => {
+          const existingItem = currentCart.find((item) => item.product.id === product.id && item.size.id === size.id);
+          if (existingItem) {
+            return currentCart.map((item) => item === existingItem ? { ...item, quantity: item.quantity + 1 } : item);
+          }
+          return [...currentCart, { product, size, quantity: 1 }];
+        });
+      };
+
+      const updateQuantity = (productId, sizeId, change) => {
+        setCart((currentCart) => currentCart.flatMap((item) => {
+          if (item.product.id !== productId || item.size.id !== sizeId) return [item];
+          const nextQuantity = item.quantity + change;
+          return nextQuantity > 0 ? [{ ...item, quantity: nextQuantity }] : [];
+        }));
+      };
+
+      const setField = (field, value) => setForm((current) => ({ ...current, [field]: value }));
+
+      const handleCheckout = (event) => {
+        event.preventDefault();
+        if (!cart.length) return;
+        const messageLines = [
+          'New uniform order — ' + selectedSchool.name,
+          '',
+          ...cart.map((item) => '• ' + item.product.name + ' (Size ' + item.size.size_label + ') × ' + item.quantity + ' — ' + formatINR(item.size.price * item.quantity)),
+          '',
+          'Total: ' + formatINR(cartTotal),
+          '',
+          'Parent name: ' + form.parent_name,
+          'Student name: ' + form.student_name,
+          'Phone: ' + form.parent_phone,
+          form.delivery_method === 'home_delivery' ? 'Delivery: Home delivery — ' + form.delivery_address : 'Delivery: School desk collection',
+          form.notes ? 'Notes: ' + form.notes : ''
+        ].filter(Boolean).join('\n');
+        window.open('https://wa.me/919154321546?text=' + encodeURIComponent(messageLines), '_blank');
+      };
+
+      if (loadError) {
+        return (
+          <div className="store-page" id="school-store">
+            <section className="container mx-auto px-4 py-24 text-center">
+              <h2 className="text-2xl font-bold text-gray-800 dark:text-white">The school store is briefly unavailable</h2>
+              <p className="mt-3 text-gray-600 dark:text-gray-300">{loadError}</p>
+              <button onClick={onBack} className="mt-8 rounded-lg bg-primary px-6 py-3 font-bold text-white hover:bg-primary-dark">Back to company site</button>
+            </section>
+          </div>
+        );
+      }
+
+      if (!schools) {
+        return (
+          <div className="store-page" id="school-store">
+            <section className="container mx-auto px-4 py-24 text-center text-gray-600 dark:text-gray-300">Loading the school catalogue…</section>
+          </div>
+        );
+      }
+
+      if (!selectedSchool) {
+        return (
+          <div className="store-page" id="school-store">
+            <section className="store-hero text-white">
+              <div className="container mx-auto px-4 py-20 md:py-28 relative z-10">
+                <div className="max-w-3xl">
+                  <p className="text-sm font-bold uppercase tracking-[0.22em] text-blue-100 mb-4">School uniform ordering</p>
+                  <h1 className="text-4xl md:text-6xl font-bold leading-tight mb-6">Order the right uniform for your school, without the usual hassle.</h1>
+                  <p className="text-lg md:text-xl text-blue-50 leading-relaxed max-w-2xl">Select your school to see only the approved uniform collection, choose the right size, and place your order from one simple place.</p>
+                </div>
+              </div>
+            </section>
+            <section className="container mx-auto px-4 py-12 md:py-16">
+              <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8">
+                <div>
+                  <button onClick={onBack} className="inline-flex items-center gap-2 text-primary font-semibold mb-5 hover:text-primary-dark"><ArrowLeftIcon /> Back to company site</button>
+                  <p className="text-sm font-bold uppercase tracking-[0.18em] text-primary mb-2">Step 1 of 3</p>
+                  <h2 className="text-3xl md:text-4xl font-bold text-gray-800 dark:text-white">Select your school</h2>
+                  <p className="mt-3 text-gray-600 dark:text-gray-300">Parents only see the products and prices assigned to their school.</p>
+                </div>
+                <div className="rounded-2xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 px-5 py-4 text-sm text-gray-600 dark:text-gray-300 shadow-sm max-w-sm">School catalogues can be updated separately, so every school gets its own approved collection.</div>
+              </div>
+              {schools.length === 0 ? (
+                <div className="rounded-2xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-8 text-center text-gray-600 dark:text-gray-300">No schools are open for ordering right now. Please check back soon or contact us on WhatsApp.</div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
+                  {schools.map((school) => (
+                    <button key={school.id} onClick={() => chooseSchool(school.id)} className="school-picker-card rounded-2xl p-6 text-left group">
+                      <div className="flex items-start justify-between gap-4">
+                        {school.logo_url
+                          ? <img src={school.logo_url} alt={school.name} className="h-10 w-10 rounded-lg object-cover" onError={(event) => { event.currentTarget.style.display = 'none'; }} />
+                          : <span className="store-step" style={{ backgroundColor: `${school.color}18`, color: school.color }}>01</span>}
+                        <span className="text-gray-400 group-hover:text-primary transition-colors">→</span>
+                      </div>
+                      <h3 className="mt-7 text-xl font-bold text-gray-800 dark:text-white">{school.name}</h3>
+                      <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">School uniform collection</p>
+                      <span className="mt-5 inline-block text-sm font-bold text-primary">Open school collection</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+              <div className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-5">
+                {[
+                  ['Choose your school', 'Only the correct school catalogue appears.'],
+                  ['Pick the right size', 'Use the built-in size guide before adding items.'],
+                  ['Order with confidence', 'Home delivery or collect at the school desk — exchanges are easy too.']
+                ].map(([title, description], index) => (
+                  <div key={title} className="flex gap-4 rounded-2xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-5">
+                    <span className="store-step">{index + 1}</span>
+                    <div><h3 className="font-bold text-gray-800 dark:text-white">{title}</h3><p className="mt-1 text-sm text-gray-600 dark:text-gray-300">{description}</p></div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          </div>
+        );
+      }
+
+      return (
+        <div className="store-page" id="school-store">
+          <section className="store-hero text-white">
+            <div className="container mx-auto px-4 py-14 md:py-20 relative z-10">
+              <button onClick={() => setSelectedSchoolId(null)} className="inline-flex items-center gap-2 text-blue-100 hover:text-white font-semibold mb-8"><ArrowLeftIcon /> Change school</button>
+              <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8">
+                <div className="max-w-3xl"><p className="text-sm font-bold uppercase tracking-[0.22em] text-blue-100 mb-3">School collection</p><h1 className="text-4xl md:text-5xl font-bold leading-tight">{selectedSchool.name}</h1><p className="mt-4 text-lg text-blue-50">Approved uniforms, sizes, and accessories for this school.</p></div>
+                <div className="rounded-2xl bg-white/10 border border-white/20 px-5 py-4 backdrop-blur-sm min-w-[220px]"><p className="text-sm text-blue-100">Your cart</p><p className="text-2xl font-bold">{cartCount} {cartCount === 1 ? 'item' : 'items'}</p><p className="text-sm text-blue-100 mt-1">{formatINR(cartTotal)}</p></div>
+              </div>
+            </div>
+          </section>
+          <main className="container mx-auto px-4 py-10 md:py-14">
+            {checkoutOpen ? (
+              <section className="grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-8">
+                <div className="rounded-3xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-6 md:p-8">
+                  <button onClick={() => setCheckoutOpen(false)} className="inline-flex items-center gap-2 text-primary font-semibold mb-6"><ArrowLeftIcon /> Back to cart</button>
+                  <p className="text-sm font-bold uppercase tracking-[0.18em] text-primary mb-2">Step 3 of 3</p>
+                  <h2 className="text-3xl font-bold text-gray-800 dark:text-white">Delivery details</h2>
+                  <p className="mt-3 text-gray-600 dark:text-gray-300">Fill this in, and WhatsApp will open with your complete order ready to send to our team.</p>
+                  <form onSubmit={handleCheckout} className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <input required value={form.parent_name} onChange={(e) => setField('parent_name', e.target.value)} placeholder="Parent name" className="rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-900 dark:text-white px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary" />
+                    <input required value={form.student_name} onChange={(e) => setField('student_name', e.target.value)} placeholder="Student name" className="rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-900 dark:text-white px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary" />
+                    <input required type="tel" value={form.parent_phone} onChange={(e) => setField('parent_phone', e.target.value)} placeholder="Phone number" className="rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-900 dark:text-white px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary" />
+                    <select value={form.delivery_method} onChange={(e) => setField('delivery_method', e.target.value)} className="md:col-span-2 rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-900 dark:text-white px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary"><option value="home_delivery">Home delivery</option><option value="school_desk">School desk collection</option></select>
+                    {form.delivery_method === 'home_delivery' && <textarea required value={form.delivery_address} onChange={(e) => setField('delivery_address', e.target.value)} placeholder="Delivery address" rows="4" className="md:col-span-2 rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-900 dark:text-white px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary resize-none"></textarea>}
+                    <textarea value={form.notes} onChange={(e) => setField('notes', e.target.value)} placeholder="Notes for us (optional)" rows="2" className="md:col-span-2 rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-900 dark:text-white px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary resize-none"></textarea>
+                    <button type="submit" className="md:col-span-2 rounded-lg bg-[#25D366] hover:bg-[#1da851] px-6 py-4 font-bold text-white">Send order on WhatsApp</button>
+                  </form>
+                </div>
+                <div className="store-cart-panel rounded-3xl bg-slate-900 text-white p-6 h-fit">
+                  <p className="text-sm font-bold uppercase tracking-[0.18em] text-blue-200">Order summary</p>
+                  <h3 className="mt-2 text-2xl font-bold">{selectedSchool.name}</h3>
+                  <div className="mt-6 space-y-4">{cart.map((item) => (
+                    <div key={`${item.product.id}-${item.size.id}`} className="flex justify-between gap-4 text-sm"><span>{item.product.name} <span className="text-slate-400">× {item.quantity}, size {item.size.size_label}</span></span><span className="font-semibold whitespace-nowrap">{formatINR(item.size.price * item.quantity)}</span></div>
+                  ))}</div>
+                  <div className="mt-6 border-t border-slate-700 pt-5 flex justify-between text-lg font-bold"><span>Total</span><span>{formatINR(cartTotal)}</span></div>
+                  <p className="mt-4 text-xs text-slate-300 leading-relaxed">Your order opens in WhatsApp — payment and any exchanges are arranged with our team directly there.</p>
+                </div>
+              </section>
+            ) : (
+              <section>
+                <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 mb-8"><div><p className="text-sm font-bold uppercase tracking-[0.18em] text-primary mb-2">Step 2 of 3</p><h2 className="text-3xl font-bold text-gray-800 dark:text-white">Choose the uniform items</h2><p className="mt-2 text-gray-600 dark:text-gray-300">Every item below belongs to {selectedSchool.name}.</p></div><button onClick={() => setSizeGuideOpen(true)} className="rounded-lg border border-primary px-5 py-3 font-bold text-primary hover:bg-blue-50 dark:hover:bg-slate-800">Open size guide</button></div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">{selectedSchool.products.map((product) => <StoreProductCard key={product.id} product={product} onAdd={addToCart} onSizeGuide={() => setSizeGuideOpen(true)} />)}</div>
+                {cart.length > 0 && (
+                  <div className="mt-10 rounded-2xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-6">
+                    <h3 className="text-xl font-bold text-gray-800 dark:text-white">Your cart</h3>
+                    <div className="mt-4 divide-y divide-gray-100 dark:divide-gray-700">
+                      {cart.map((item) => (
+                        <div key={`${item.product.id}-${item.size.id}`} className="py-3 flex items-center justify-between gap-4">
+                          <div><p className="font-semibold text-gray-800 dark:text-white">{item.product.name}</p><p className="text-sm text-gray-500 dark:text-gray-400">Size {item.size.size_label} · {formatINR(item.size.price)} each</p></div>
+                          <div className="flex items-center gap-3">
+                            <button onClick={() => updateQuantity(item.product.id, item.size.id, -1)} className="h-9 w-9 rounded-lg border border-gray-300 dark:border-gray-600 font-bold text-gray-700 dark:text-gray-200" aria-label="Decrease quantity">−</button>
+                            <span className="w-6 text-center font-bold text-gray-800 dark:text-white">{item.quantity}</span>
+                            <button onClick={() => updateQuantity(item.product.id, item.size.id, 1)} className="h-9 w-9 rounded-lg border border-gray-300 dark:border-gray-600 font-bold text-gray-700 dark:text-gray-200" aria-label="Increase quantity">+</button>
+                            <span className="w-20 text-right font-bold text-gray-800 dark:text-white">{formatINR(item.size.price * item.quantity)}</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="mt-4 border-t border-gray-100 dark:border-gray-700 pt-4 flex justify-between text-lg font-bold text-gray-800 dark:text-white"><span>Total</span><span>{formatINR(cartTotal)}</span></div>
+                  </div>
+                )}
+                <div className="mt-10 grid grid-cols-1 lg:grid-cols-2 gap-6"><div className="rounded-2xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-6"><p className="text-sm font-bold uppercase tracking-[0.18em] text-primary">Simple exchanges</p><h3 className="mt-2 text-xl font-bold text-gray-800 dark:text-white">Drop the item at the school desk.</h3><p className="mt-2 text-gray-600 dark:text-gray-300">Parents can request an exchange or return from their order history and drop the item at the school desk for a convenient replacement process.</p></div><div className="rounded-2xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-6"><p className="text-sm font-bold uppercase tracking-[0.18em] text-primary">Delivery choices</p><h3 className="mt-2 text-xl font-bold text-gray-800 dark:text-white">Home delivery or school desk.</h3><p className="mt-2 text-gray-600 dark:text-gray-300">Parents choose the most convenient option at checkout, while your team receives the full order details in one place.</p></div></div>
+              </section>
+            )}
+          </main>
+          {!checkoutOpen && <aside className="fixed bottom-5 left-1/2 -translate-x-1/2 z-30 w-[calc(100%-2rem)] max-w-3xl rounded-2xl bg-slate-900 text-white shadow-2xl px-5 py-4 flex flex-col sm:flex-row items-center justify-between gap-4"><div><p className="font-bold">{cartCount} {cartCount === 1 ? 'item' : 'items'} in your cart</p><p className="text-sm text-slate-300">{cartCount ? `Total ${formatINR(cartTotal)}` : 'Add your school uniform items to begin'}</p></div><button disabled={!cartCount} onClick={() => { setCheckoutOpen(true); window.scrollTo(0, 0); }} className="rounded-lg bg-amber-400 px-5 py-3 font-bold text-slate-900 disabled:cursor-not-allowed disabled:opacity-50">Review cart and continue</button></aside>}
+          {sizeGuideOpen && <SizeGuideModal onClose={() => setSizeGuideOpen(false)} />}
+        </div>
+      );
+    };
+
+    const SizeEditor = ({ product, onSaved }) => {
+      const [rows, setRows] = useState(product.product_sizes ? product.product_sizes.slice().sort((a, b) => a.sort_order - b.sort_order) : []);
+      const [newLabel, setNewLabel] = useState('');
+      const [newPrice, setNewPrice] = useState('');
+      const [busy, setBusy] = useState(false);
+
+      const saveRow = async (row, changes) => {
+        setBusy(true);
+        await supabaseClient.from('product_sizes').update(changes).eq('id', row.id);
+        setBusy(false);
+        onSaved();
+      };
+
+      const addRow = async () => {
+        if (!newLabel.trim() || !newPrice || busy) return;
+        setBusy(true);
+        await supabaseClient.from('product_sizes').insert({ product_id: product.id, size_label: newLabel.trim(), price: Number(newPrice), sort_order: rows.length + 1 });
+        setNewLabel(''); setNewPrice('');
+        setBusy(false);
+        onSaved();
+      };
+
+      const removeRow = async (row) => {
+        setBusy(true);
+        await supabaseClient.from('product_sizes').delete().eq('id', row.id);
+        setBusy(false);
+        onSaved();
+      };
+
+      return (
+        <div className="mt-3 rounded-xl bg-gray-50 dark:bg-gray-900 p-4">
+          <p className="text-sm font-bold text-gray-800 dark:text-white mb-2">Sizes & prices</p>
+          <div className="space-y-2">
+            {rows.map((row) => (
+              <div key={row.id} className="flex items-center gap-2">
+                <input defaultValue={row.size_label} onBlur={(e) => { if (e.target.value !== row.size_label && e.target.value.trim()) saveRow(row, { size_label: e.target.value.trim() }); }} className="w-20 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 dark:text-white px-3 py-2 text-sm" aria-label="Size label" />
+                <input type="number" min="0" defaultValue={row.price} onBlur={(e) => { const v = Number(e.target.value); if (v >= 0 && v !== Number(row.price)) saveRow(row, { price: v }); }} className="w-28 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 dark:text-white px-3 py-2 text-sm" aria-label="Price" />
+                <button onClick={() => removeRow(row)} className="rounded-lg border border-red-300 dark:border-red-700 px-3 py-2 text-sm font-bold text-red-600 dark:text-red-300" aria-label="Remove size">Remove</button>
+              </div>
+            ))}
+          </div>
+          <div className="mt-3 flex items-center gap-2">
+            <input value={newLabel} onChange={(e) => setNewLabel(e.target.value)} placeholder="Size (e.g. 40)" className="w-20 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 dark:text-white px-3 py-2 text-sm" />
+            <input type="number" min="0" value={newPrice} onChange={(e) => setNewPrice(e.target.value)} placeholder="Price" className="w-28 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 dark:text-white px-3 py-2 text-sm" />
+            <button onClick={addRow} disabled={busy} className="rounded-lg bg-primary hover:bg-primary-dark px-4 py-2 text-sm font-bold text-white disabled:opacity-50">Add size</button>
+          </div>
+        </div>
+      );
+    };
+
+    const OwnerCatalog = () => {
+      const [schools, setSchools] = useState(null);
+      const [newSchool, setNewSchool] = useState({ name: '', color: '#0f4c5c' });
+      const [addingProduct, setAddingProduct] = useState(null);
+      const [newProduct, setNewProduct] = useState({ name: '', description: '', image_url: '', price: '' });
+      const [busy, setBusy] = useState(false);
+
+      const load = async () => {
+        const { data } = await supabaseClient
+          .from('schools')
+          .select('id, name, color, is_active, sort_order, products(id, name, description, image_url, is_active, sort_order, product_sizes(id, size_label, price, sort_order))')
+          .order('sort_order');
+        setSchools(data || []);
+      };
+
+      useEffect(() => { load(); }, []);
+
+      const addSchool = async () => {
+        if (!newSchool.name.trim() || busy) return;
+        setBusy(true);
+        await supabaseClient.from('schools').insert({ name: newSchool.name.trim(), color: newSchool.color, sort_order: (schools ? schools.length : 0) + 1 });
+        setNewSchool({ name: '', color: '#0f4c5c' });
+        setBusy(false);
+        load();
+      };
+
+      const patchSchool = async (id, changes) => {
+        await supabaseClient.from('schools').update(changes).eq('id', id);
+        load();
+      };
+
+      const deleteSchool = async (school) => {
+        if (!window.confirm(`Remove ${school.name} and all of its products? This cannot be undone.`)) return;
+        await supabaseClient.from('schools').delete().eq('id', school.id);
+        load();
+      };
+
+      const addProduct = async (schoolId) => {
+        if (!newProduct.name.trim() || busy) return;
+        setBusy(true);
+        const { data: inserted } = await supabaseClient
+          .from('products')
+          .insert({ school_id: schoolId, name: newProduct.name.trim(), description: newProduct.description.trim() || null, image_url: newProduct.image_url.trim() || null, sort_order: 99 })
+          .select('id');
+        if (inserted && inserted[0] && newProduct.price) {
+          await supabaseClient.from('product_sizes').insert(
+            DEFAULT_SIZES.map((label, index) => ({ product_id: inserted[0].id, size_label: label, price: Number(newProduct.price), sort_order: index + 1 }))
+          );
+        }
+        setNewProduct({ name: '', description: '', image_url: '', price: '' });
+        setAddingProduct(null);
+        setBusy(false);
+        load();
+      };
+
+      const patchProduct = async (id, changes) => {
+        await supabaseClient.from('products').update(changes).eq('id', id);
+        load();
+      };
+
+      const deleteProduct = async (product) => {
+        if (!window.confirm(`Remove ${product.name}? Existing orders keep their records.`)) return;
+        await supabaseClient.from('products').delete().eq('id', product.id);
+        load();
+      };
+
+      if (schools === null) return <p className="text-gray-600 dark:text-gray-300">Loading catalogue…</p>;
+
+      return (
+        <div>
+          <div className="rounded-2xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-6 mb-8">
+            <h3 className="text-lg font-bold text-gray-800 dark:text-white">Add a school</h3>
+            <div className="mt-4 flex flex-col sm:flex-row gap-3">
+              <input value={newSchool.name} onChange={(e) => setNewSchool({ ...newSchool, name: e.target.value })} placeholder="School name" className="flex-1 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 dark:text-white px-4 py-3" />
+              <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">Accent<input type="color" value={newSchool.color} onChange={(e) => setNewSchool({ ...newSchool, color: e.target.value })} className="h-11 w-14 rounded cursor-pointer" /></label>
+              <button onClick={addSchool} disabled={busy} className="rounded-lg bg-primary hover:bg-primary-dark disabled:opacity-60 px-6 py-3 font-bold text-white">Add school</button>
+            </div>
+          </div>
+
+          <div className="space-y-6">
+            {schools.map((school) => (
+              <div key={school.id} className="rounded-2xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-6">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <span className="h-4 w-4 rounded-full" style={{ backgroundColor: school.color }}></span>
+                    <input defaultValue={school.name} onBlur={(e) => { if (e.target.value.trim() && e.target.value !== school.name) patchSchool(school.id, { name: e.target.value.trim() }); }} className="rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 dark:text-white px-3 py-2 font-bold" aria-label="School name" />
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button onClick={() => patchSchool(school.id, { is_active: !school.is_active })} className={`rounded-lg px-4 py-2 text-sm font-bold ${school.is_active ? 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-200' : 'bg-gray-100 text-gray-600 dark:bg-gray-900 dark:text-gray-300'}`}>{school.is_active ? 'Visible to parents' : 'Hidden'}</button>
+                    <button onClick={() => deleteSchool(school)} className="rounded-lg border border-red-300 dark:border-red-700 px-4 py-2 text-sm font-bold text-red-600 dark:text-red-300">Remove</button>
+                  </div>
+                </div>
+
+                <div className="mt-5 space-y-5">
+                  {school.products.map((product) => (
+                    <div key={product.id} className="rounded-xl border border-gray-100 dark:border-gray-700 p-4">
+                      <div className="flex flex-col md:flex-row gap-4">
+                        <img src={product.image_url || 'https://images.pexels.com/photos/6347905/pexels-photo-6347905.jpeg?auto=compress&cs=tinysrgb&w=300'} alt={product.name} className="h-20 w-20 rounded-lg object-cover" onError={(event) => { event.currentTarget.style.visibility = 'hidden'; }} />
+                        <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-2">
+                          <input defaultValue={product.name} onBlur={(e) => { if (e.target.value.trim() && e.target.value !== product.name) patchProduct(product.id, { name: e.target.value.trim() }); }} placeholder="Product name" className="rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 dark:text-white px-3 py-2 text-sm" />
+                          <input defaultValue={product.image_url || ''} onBlur={(e) => { if (e.target.value !== (product.image_url || '')) patchProduct(product.id, { image_url: e.target.value.trim() || null }); }} placeholder="Photo link (https://…)" className="rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 dark:text-white px-3 py-2 text-sm" />
+                          <textarea defaultValue={product.description || ''} onBlur={(e) => { if (e.target.value !== (product.description || '')) patchProduct(product.id, { description: e.target.value.trim() || null }); }} placeholder="Description" rows="2" className="md:col-span-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 dark:text-white px-3 py-2 text-sm resize-none" />
+                        </div>
+                      </div>
+                      <SizeEditor product={product} onSaved={load} />
+                      <div className="mt-3 flex gap-2">
+                        <button onClick={() => patchProduct(product.id, { is_active: !product.is_active })} className={`rounded-lg px-4 py-2 text-xs font-bold ${product.is_active ? 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-200' : 'bg-gray-100 text-gray-600 dark:bg-gray-900 dark:text-gray-300'}`}>{product.is_active ? 'Shown to parents' : 'Hidden'}</button>
+                        <button onClick={() => deleteProduct(product)} className="rounded-lg border border-red-300 dark:border-red-700 px-4 py-2 text-xs font-bold text-red-600 dark:text-red-300">Remove product</button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {addingProduct === school.id ? (
+                  <div className="mt-4 rounded-xl border border-primary/30 bg-blue-50/50 dark:bg-slate-900 p-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                      <input value={newProduct.name} onChange={(e) => setNewProduct({ ...newProduct, name: e.target.value })} placeholder="Product name" className="rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 dark:text-white px-3 py-2 text-sm" />
+                      <input value={newProduct.image_url} onChange={(e) => setNewProduct({ ...newProduct, image_url: e.target.value })} placeholder="Photo link (https://…)" className="rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 dark:text-white px-3 py-2 text-sm" />
+                      <input value={newProduct.description} onChange={(e) => setNewProduct({ ...newProduct, description: e.target.value })} placeholder="Short description" className="rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 dark:text-white px-3 py-2 text-sm" />
+                      <input type="number" min="0" value={newProduct.price} onChange={(e) => setNewProduct({ ...newProduct, price: e.target.value })} placeholder="Base price (applied to sizes 28–38)" className="rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 dark:text-white px-3 py-2 text-sm" />
+                    </div>
+                    <div className="mt-3 flex gap-2">
+                      <button onClick={() => addProduct(school.id)} disabled={busy} className="rounded-lg bg-primary hover:bg-primary-dark disabled:opacity-60 px-5 py-2 text-sm font-bold text-white">Save product</button>
+                      <button onClick={() => setAddingProduct(null)} className="rounded-lg border border-gray-300 dark:border-gray-600 px-5 py-2 text-sm font-bold text-gray-600 dark:text-gray-300">Cancel</button>
+                    </div>
+                  </div>
+                ) : (
+                  <button onClick={() => setAddingProduct(school.id)} className="mt-4 rounded-lg border border-primary px-5 py-2 text-sm font-bold text-primary hover:bg-blue-50 dark:hover:bg-slate-800">+ Add product to {school.name}</button>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    };
+
+    const OwnerDashboard = ({ onExit }) => {
+      const [isOwner, setIsOwner] = useState(null);
+      const [tab, setTab] = useState('orders');
+
+      useEffect(() => {
+        if (!supabaseClient) { setIsOwner(false); return; }
+        getSessionUser().then(async (user) => {
+          if (!user) { setIsOwner(false); return; }
+          const { data } = await supabaseClient.rpc('is_owner');
+          setIsOwner(!!data);
+        });
+      }, []);
+
+      if (isOwner === null) return <div className="container mx-auto px-4 py-24 text-center text-gray-600 dark:text-gray-300">Checking access…</div>;
+      if (!isOwner) return <OwnerLogin />;
+
+      return (
+        <div className="container mx-auto px-4 py-14 md:py-20">
+          <div className="max-w-5xl mx-auto">
+            <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
+              <div>
+                <h1 className="text-3xl md:text-4xl font-bold text-gray-800 dark:text-white">Owner Dashboard</h1>
+                <p className="mt-2 text-gray-600 dark:text-gray-300">Full control of the school catalogue — schools, products, photos, and per-size prices.</p>
+              </div>
+              <button onClick={async () => { await supabaseClient.auth.signOut(); onExit(); }} className="rounded-lg border border-gray-300 dark:border-gray-600 px-5 py-3 font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800">Sign out</button>
+            </div>
+            <div className="flex gap-2 mb-8">
+              <button onClick={() => setTab('catalog')} className={`rounded-lg px-5 py-3 font-bold text-sm bg-primary text-white`}>Manage catalogue</button>
+            </div>
+            {tab === 'catalog' ? <OwnerCatalog /> : <OwnerCatalog />}
+          </div>
+        </div>
+      );
+    };
+
     const App = () => {
-      const [view, setView] = useState('home');
+      const [view, setView] = useState(window.location.hash === '#owner' ? 'owner' : 'home');
       const [currentCategory, setCurrentCategory] = useState(null);
       const [scrollToCard, setScrollToCard] = useState(null);
       
@@ -3679,7 +4407,10 @@ document.addEventListener('keydown', (e) => {
       }, [view, currentCategory]);
       
       const handleViewChange = (newView, category = null) => {
-        if (newView === 'catalog' && category) {
+        if (newView === 'store') {
+          setView('store');
+          window.scrollTo(0, 0);
+        } else if (newView === 'catalog' && category) {
           setCurrentCategory(category);
           setScrollToCard(category);
           setView('catalog');
@@ -3715,6 +4446,12 @@ document.addEventListener('keydown', (e) => {
             )}
             {view === 'catalog' && (
               <Catalog category={currentCategory} onBack={handleBackToHome} />
+            )}
+            {view === 'store' && (
+              <SchoolStore onBack={() => setView('home')} onViewChange={handleViewChange} />
+            )}
+            {view === 'owner' && (
+              <OwnerDashboard onExit={() => { window.location.hash = ''; setView('home'); window.scrollTo(0, 0); }} />
             )}
           </div>
         </ErrorBoundary>
@@ -3791,25 +4528,3 @@ document.addEventListener('keydown', (e) => {
 <!-- SEO INTERNAL LINKS END --> 
 </body>
 </html>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
