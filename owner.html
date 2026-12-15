@@ -531,41 +531,51 @@ function OrdersPanel() {
 
   const load = async () => {
     setLoading(true);
-    const { data: ordersData, error } = await supabase
-      .from('orders')
-      .select('id, order_number, parent_name, parent_phone, parent_email, school_id, student_name, delivery_method, delivery_address, total_amount, status, payment_status, notes, created_at')
-      .order('created_at', { ascending: false });
-    if (error) { alert(error.message); setOrders([]); setLoading(false); return; }
+    try {
+      const { data: ordersData, error: ordersErr } = await supabase
+        .from('orders')
+        .select('id, order_number, parent_name, parent_phone, parent_email, school_id, student_name, delivery_method, delivery_address, total_amount, status, payment_status, notes, created_at')
+        .order('created_at', { ascending: false });
+      if (ordersErr) throw new Error('Orders fetch failed: ' + ordersErr.message);
 
-    const ids = (ordersData || []).map(o => o.id);
-    let itemsByOrder = {};
-    let schoolsById = {};
-    if (ids.length) {
-      const { data: items } = await supabase
-        .from('order_items')
-        .select('id, order_id, product_id, product_name, size_label, unit_price, quantity')
-        .in('order_id', ids);
-      (items || []).forEach(it => {
-        if (!itemsByOrder[it.order_id]) itemsByOrder[it.order_id] = [];
-        itemsByOrder[it.order_id].push(it);
-      });
+      const ids = (ordersData || []).map(o => o.id);
+      let itemsByOrder = {};
+      let schoolsById = {};
 
-      const schoolIds = [...new Set((ordersData || []).map(o => o.school_id).filter(Boolean))];
-      if (schoolIds.length) {
-        const { data: schools } = await supabase
-          .from('schools')
-          .select('id, name')
-          .in('id', schoolIds);
-        (schools || []).forEach(s => { schoolsById[s.id] = s.name; });
+      if (ids.length) {
+        const { data: items, error: itemsErr } = await supabase
+          .from('order_items')
+          .select('id, order_id, product_id, product_name, size_label, unit_price, quantity')
+          .in('order_id', ids);
+        if (itemsErr) throw new Error('Order items fetch failed: ' + itemsErr.message);
+
+        (items || []).forEach(it => {
+          if (!itemsByOrder[it.order_id]) itemsByOrder[it.order_id] = [];
+          itemsByOrder[it.order_id].push(it);
+        });
+
+        const schoolIds = [...new Set((ordersData || []).map(o => o.school_id).filter(Boolean))];
+        if (schoolIds.length) {
+          const { data: schools, error: schoolsErr } = await supabase
+            .from('schools')
+            .select('id, name')
+            .in('id', schoolIds);
+          if (schoolsErr) throw new Error('Schools fetch failed: ' + schoolsErr.message);
+          (schools || []).forEach(s => { schoolsById[s.id] = s.name; });
+        }
       }
-    }
 
-    setOrders((ordersData || []).map(o => ({
-      ...o,
-      items: itemsByOrder[o.id] || [],
-      school_name: schoolsById[o.school_id] || '',
-    })));
-    setLoading(false);
+      setOrders((ordersData || []).map(o => ({
+        ...o,
+        items: itemsByOrder[o.id] || [],
+        school_name: schoolsById[o.school_id] || '',
+      })));
+    } catch (err) {
+      alert(err.message || String(err));
+      setOrders([]);
+    } finally {
+      setLoading(false);
+    }
   };
   useEffect(() => { load(); }, []);
 
