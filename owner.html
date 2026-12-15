@@ -534,7 +534,7 @@ function OrdersPanel() {
     try {
       const { data: ordersData, error: ordersErr } = await supabase
         .from('orders')
-        .select('id, order_number, parent_name, parent_phone, parent_email, school_id, student_name, delivery_method, delivery_address, total_amount, status, payment_status, notes, created_at')
+        .select('id, order_number, parent_name, parent_phone, parent_email, school_id, student_name, class_section, delivery_method, delivery_address, total_amount, status, payment_status, notes, created_at')
         .order('created_at', { ascending: false });
       if (ordersErr) throw new Error('Orders fetch failed: ' + ordersErr.message);
 
