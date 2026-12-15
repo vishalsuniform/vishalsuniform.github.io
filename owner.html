@@ -19,14 +19,13 @@
 <script type="text/babel">
 const { useState, useEffect, useRef } = React;
 
-// ============ CONFIG — REPLACE THESE TWO ============
+// ============ CONFIG ============
 const SUPABASE_URL = "https://hbrkvzieqrsaokdrsyox.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_xRJL-fhhHtM1C_nBz1zHzg_gd5OXDeq";
 const BUCKET = "uniform-images";
-// ====================================================
+// ================================
 
 const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-
 const fmt = (n) => '₹' + Number(n || 0).toLocaleString('en-IN');
 
 // ---------- Auth + owner gate ----------
@@ -60,7 +59,7 @@ async function uploadImage(file, folder) {
   return data.publicUrl;
 }
 
-// ---------- Small UI helpers ----------
+// ---------- UI helpers ----------
 function Btn({ children, onClick, className = '', type = 'button', disabled }) {
   return (
     <button type={type} onClick={onClick} disabled={disabled}
@@ -116,7 +115,7 @@ function ImageUpload({ value, onChange, folder }) {
   );
 }
 
-// ---------- Login screen ----------
+// ---------- Login ----------
 function Login({ onDone }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -152,7 +151,7 @@ function Login({ onDone }) {
   );
 }
 
-// ---------- Owner gate (claim first time) ----------
+// ---------- Owner gate ----------
 function useOwner(user) {
   const [isOwner, setIsOwner] = useState(null);
   useEffect(() => {
@@ -161,7 +160,6 @@ function useOwner(user) {
       const { data, error } = await supabase.from('owner_settings').select('*').limit(1);
       if (error) { setIsOwner(false); return; }
       if (!data || data.length === 0) {
-        // first login ever → claim
         const { error: insErr } = await supabase.from('owner_settings').insert({ owner_user_id: user.id });
         setIsOwner(!insErr);
       } else {
@@ -172,7 +170,7 @@ function useOwner(user) {
   return isOwner;
 }
 
-// ---------- Schools list ----------
+// ---------- Schools panel ----------
 function SchoolsPanel({ onOpenSchool }) {
   const [schools, setSchools] = useState([]);
   const [showNew, setShowNew] = useState(false);
@@ -257,7 +255,7 @@ function SchoolsPanel({ onOpenSchool }) {
   );
 }
 
-// ---------- School detail (edit school + uniforms) ----------
+// ---------- School detail ----------
 function SchoolDetail({ schoolId, onBack }) {
   const [school, setSchool] = useState(null);
   const [products, setProducts] = useState([]);
@@ -285,7 +283,7 @@ function SchoolDetail({ schoolId, onBack }) {
   };
 
   const deleteSchool = async () => {
-    if (!confirm(`Delete "${school.name}"? This will NOT delete its uniforms automatically unless you delete them too.`)) return;
+    if (!confirm(`Delete "${school.name}"?`)) return;
     const { error } = await supabase.from('schools').delete().eq('id', school.id);
     if (error) return alert(error.message);
     onBack();
@@ -315,7 +313,6 @@ function SchoolDetail({ schoolId, onBack }) {
     <div>
       <Btn onClick={onBack} className="bg-gray-100 hover:bg-gray-200 mb-3">← Back</Btn>
 
-      {/* School editor */}
       <div className="bg-white p-4 rounded-xl shadow mb-4">
         <h2 className="text-lg font-bold mb-2">Edit school</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -347,7 +344,6 @@ function SchoolDetail({ schoolId, onBack }) {
         </div>
       </div>
 
-      {/* Uniforms */}
       <div className="flex justify-between items-center mb-3">
         <h2 className="text-lg font-bold">Uniforms</h2>
         <Btn onClick={() => setShowNew(v => !v)} className="bg-blue-600 text-white hover:bg-blue-700">
@@ -365,7 +361,7 @@ function SchoolDetail({ schoolId, onBack }) {
               <input className={inputCls} value={pform.description} onChange={e => setPform({ ...pform, description: e.target.value })} />
             </Field>
           </div>
-          <Field label="Size chart / measurements (optional, free text)">
+          <Field label="Size chart / measurements (optional)">
             <textarea className={inputCls} rows={3} value={pform.size_chart} onChange={e => setPform({ ...pform, size_chart: e.target.value })} />
           </Field>
           <Field label="Main image">
@@ -410,7 +406,7 @@ function SchoolDetail({ schoolId, onBack }) {
   );
 }
 
-// ---------- Product editor: details + sizes + house images ----------
+// ---------- Product editor ----------
 function ProductEditor({ product, houseList, onDone }) {
   const [form, setForm] = useState({
     name: product.name || '',
@@ -476,7 +472,6 @@ function ProductEditor({ product, houseList, onDone }) {
         <ImageUpload value={form.image_url} onChange={v => setForm({ ...form, image_url: v })} folder={`products/${product.id}`} />
       </Field>
 
-      {/* House colour images */}
       {houseList.length > 0 && (
         <div className="mb-3">
           <div className="text-xs font-semibold text-gray-600 mb-1">House colour images</div>
@@ -495,7 +490,6 @@ function ProductEditor({ product, houseList, onDone }) {
         </div>
       )}
 
-      {/* Sizes */}
       <div className="mt-4">
         <div className="text-xs font-semibold text-gray-600 mb-1">Sizes & prices</div>
         <div className="space-y-1 mb-2">
@@ -529,10 +523,153 @@ function ProductEditor({ product, houseList, onDone }) {
   );
 }
 
+// ---------- Orders panel (NEW) ----------
+function OrdersPanel() {
+  const [orders, setOrders] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [busyId, setBusyId] = useState(null);
+
+  const load = async () => {
+    setLoading(true);
+    const { data: ordersData, error } = await supabase
+      .from('orders')
+      .select('*')
+      .order('created_at', { ascending: false });
+    if (error) { alert(error.message); setOrders([]); setLoading(false); return; }
+
+    const ids = (ordersData || []).map(o => o.id);
+    let itemsByOrder = {};
+    let schoolsById = {};
+    if (ids.length) {
+      const { data: items } = await supabase
+        .from('order_items')
+        .select('*')
+        .in('order_id', ids);
+      (items || []).forEach(it => {
+        if (!itemsByOrder[it.order_id]) itemsByOrder[it.order_id] = [];
+        itemsByOrder[it.order_id].push(it);
+      });
+
+      const schoolIds = [...new Set((ordersData || []).map(o => o.school_id).filter(Boolean))];
+      if (schoolIds.length) {
+        const { data: schools } = await supabase
+          .from('schools')
+          .select('id, name')
+          .in('id', schoolIds);
+        (schools || []).forEach(s => { schoolsById[s.id] = s.name; });
+      }
+    }
+
+    setOrders((ordersData || []).map(o => ({
+      ...o,
+      items: itemsByOrder[o.id] || [],
+      school_name: schoolsById[o.school_id] || '',
+    })));
+    setLoading(false);
+  };
+  useEffect(() => { load(); }, []);
+
+  const togglePaid = async (order) => {
+    const next = order.payment_status === 'paid' ? 'pending' : 'paid';
+    setBusyId(order.id);
+    const { error } = await supabase.from('orders').update({ payment_status: next }).eq('id', order.id);
+    setBusyId(null);
+    if (error) return alert(error.message);
+    load();
+  };
+
+  const toggleDelivered = async (order) => {
+    const next = order.status === 'delivered' ? 'new' : 'delivered';
+    setBusyId(order.id);
+    const { error } = await supabase.from('orders').update({ status: next }).eq('id', order.id);
+    setBusyId(null);
+    if (error) return alert(error.message);
+    load();
+  };
+
+  const deleteOrder = async (order) => {
+    if (!confirm(`Delete order ${order.order_number || order.id}? This cannot be undone.`)) return;
+    setBusyId(order.id);
+    await supabase.from('order_items').delete().eq('order_id', order.id);
+    const { error } = await supabase.from('orders').delete().eq('id', order.id);
+    setBusyId(null);
+    if (error) return alert(error.message);
+    load();
+  };
+
+  if (loading) return <div className="p-4 text-sm text-gray-500">Loading orders…</div>;
+  if (!orders || orders.length === 0) return <div className="p-4 text-sm text-gray-500">No orders yet.</div>;
+
+  return (
+    <div>
+      <div className="flex justify-between items-center mb-4">
+        <h2 className="text-xl font-bold">Orders</h2>
+        <Btn onClick={load} className="bg-gray-100 hover:bg-gray-200">Refresh</Btn>
+      </div>
+      <div className="space-y-3">
+        {orders.map(o => {
+          const paid = o.payment_status === 'paid';
+          const delivered = o.status === 'delivered';
+          const busy = busyId === o.id;
+          return (
+            <div key={o.id} className="bg-white p-4 rounded-xl shadow">
+              <div className="flex flex-wrap items-start justify-between gap-2 mb-2">
+                <div>
+                  <div className="font-bold text-gray-900">{o.order_number || o.id}</div>
+                  <div className="text-xs text-gray-500">
+                    {o.created_at ? new Date(o.created_at).toLocaleString('en-IN') : ''}
+                    {o.school_name ? ' · ' + o.school_name : ''}
+                  </div>
+                </div>
+                <div className="text-right">
+                  <div className="font-bold text-blue-600">{fmt(o.total_amount)}</div>
+                  <div className="text-xs text-gray-500">{o.delivery_method === 'home_delivery' ? 'Home delivery' : 'School desk'}</div>
+                </div>
+              </div>
+
+              <div className="text-sm text-gray-700 mb-2">
+                <div><span className="font-semibold">Parent:</span> {o.parent_name} · <span className="font-semibold">Student:</span> {o.student_name}</div>
+                <div><span className="font-semibold">Phone:</span> {o.parent_phone}</div>
+                {o.delivery_address && <div><span className="font-semibold">Address:</span> {o.delivery_address}</div>}
+                {o.notes && <div><span className="font-semibold">Notes:</span> {o.notes}</div>}
+              </div>
+
+              {o.items.length > 0 && (
+                <div className="bg-gray-50 rounded-lg p-2 mb-3 text-sm">
+                  {o.items.map(it => (
+                    <div key={it.id} className="flex justify-between">
+                      <span>{it.product_name} ({it.size_label}) × {it.quantity}</span>
+                      <span className="text-gray-600">{fmt(it.unit_price * it.quantity)}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div className="flex flex-wrap gap-2">
+                <Btn onClick={() => togglePaid(o)} disabled={busy}
+                  className={paid ? 'bg-green-600 text-white hover:bg-green-700' : 'bg-gray-100 hover:bg-gray-200'}>
+                  {paid ? '✓ Paid' : 'Mark paid'}
+                </Btn>
+                <Btn onClick={() => toggleDelivered(o)} disabled={busy}
+                  className={delivered ? 'bg-green-600 text-white hover:bg-green-700' : 'bg-gray-100 hover:bg-gray-200'}>
+                  {delivered ? '✓ Delivered' : 'Mark delivered'}
+                </Btn>
+                <Btn onClick={() => deleteOrder(o)} disabled={busy}
+                  className="bg-red-600 text-white hover:bg-red-700">Delete</Btn>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 // ---------- App ----------
 function App() {
   const { user, loading } = useAuth();
   const isOwner = useOwner(user);
+  const [tab, setTab] = useState('schools');
   const [openSchool, setOpenSchool] = useState(null);
 
   if (loading) return <div className="p-6 text-center">Loading…</div>;
@@ -555,8 +692,24 @@ function App() {
         </div>
         <Btn onClick={() => supabase.auth.signOut()} className="bg-gray-100 hover:bg-gray-200">Sign out</Btn>
       </header>
+
+      <div className="max-w-3xl mx-auto px-4 pt-4">
+        <div className="flex gap-2">
+          <Btn onClick={() => { setTab('schools'); setOpenSchool(null); }}
+            className={tab === 'schools' ? 'bg-blue-600 text-white' : 'bg-white hover:bg-gray-100'}>
+            Schools & Uniforms
+          </Btn>
+          <Btn onClick={() => { setTab('orders'); setOpenSchool(null); }}
+            className={tab === 'orders' ? 'bg-blue-600 text-white' : 'bg-white hover:bg-gray-100'}>
+            Orders
+          </Btn>
+        </div>
+      </div>
+
       <main className="max-w-3xl mx-auto p-4">
-        {openSchool ? (
+        {tab === 'orders' ? (
+          <OrdersPanel />
+        ) : openSchool ? (
           <SchoolDetail schoolId={openSchool.id} onBack={() => setOpenSchool(null)} />
         ) : (
           <SchoolsPanel onOpenSchool={setOpenSchool} />
