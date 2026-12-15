@@ -523,7 +523,7 @@ function ProductEditor({ product, houseList, onDone }) {
   );
 }
 
-// ---------- Orders panel (NEW) ----------
+// ---------- Orders panel ----------
 function OrdersPanel() {
   const [orders, setOrders] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -533,7 +533,7 @@ function OrdersPanel() {
     setLoading(true);
     const { data: ordersData, error } = await supabase
       .from('orders')
-      .select('*')
+      .select('id, order_number, parent_name, parent_phone, parent_email, school_id, student_name, delivery_method, delivery_address, total_amount, status, payment_status, notes, created_at')
       .order('created_at', { ascending: false });
     if (error) { alert(error.message); setOrders([]); setLoading(false); return; }
 
@@ -543,7 +543,7 @@ function OrdersPanel() {
     if (ids.length) {
       const { data: items } = await supabase
         .from('order_items')
-        .select('*')
+        .select('id, order_id, product_id, product_name, size_label, unit_price, quantity')
         .in('order_id', ids);
       (items || []).forEach(it => {
         if (!itemsByOrder[it.order_id]) itemsByOrder[it.order_id] = [];
