@@ -3997,24 +3997,50 @@ document.addEventListener('keydown', (e) => {
 
       const setField = (field, value) => setForm((current) => ({ ...current, [field]: value }));
 
-      const handleCheckout = (event) => {
-        event.preventDefault();
-        if (!cart.length) return;
-        const messageLines = [
-          'New uniform order — ' + selectedSchool.name,
-          '',
-          ...cart.map((item) => '• ' + item.product.name + ' (Size ' + item.size.size_label + ') × ' + item.quantity + ' — ' + formatINR(item.size.price * item.quantity)),
-          '',
-          'Total: ' + formatINR(cartTotal),
-          '',
-          'Parent name: ' + form.parent_name,
-          'Student name: ' + form.student_name,
-          'Phone: ' + form.parent_phone,
-          form.delivery_method === 'home_delivery' ? 'Delivery: Home delivery — ' + form.delivery_address : 'Delivery: School desk collection',
-          form.notes ? 'Notes: ' + form.notes : ''
-        ].filter(Boolean).join('\n');
-        window.open('https://wa.me/919154321546?text=' + encodeURIComponent(messageLines), '_blank');
-      };
+      const handleCheckout = async (event) => {
+  event.preventDefault();
+  if (!cart.length) return;
+
+  const items = cart.map((item) => ({
+    size_id: item.size.id,
+    quantity: item.quantity,
+  }));
+
+  const { data: orderNumber, error } = await supabaseClient.rpc('place_order', {
+    p_school_id: selectedSchool.id,
+    p_student_name: form.student_name,
+    p_parent_name: form.parent_name,
+    p_parent_phone: form.parent_phone,
+    p_parent_email: null,
+    p_delivery_method: form.delivery_method,
+    p_delivery_address: form.delivery_method === 'home_delivery' ? form.delivery_address : '',
+    p_notes: form.notes || '',
+    p_items: items,
+  });
+
+  if (error || !orderNumber) {
+    alert('Could not save the order: ' + (error?.message || 'Please try again.'));
+    return;
+  }
+
+  const total = cart.reduce((sum, item) => sum + item.size.price * item.quantity, 0);
+  const messageLines = [
+    'New uniform order — ' + selectedSchool.name,
+    'Order: ' + orderNumber,
+    '',
+    ...cart.map((item) => '• ' + item.product.name + ' (Size ' + item.size.size_label + ') × ' + item.quantity + ' — ' + formatINR(item.size.price * item.quantity)),
+    '',
+    'Total: ' + formatINR(total),
+    '',
+    'Parent name: ' + form.parent_name,
+    'Student name: ' + form.student_name,
+    'Phone: ' + form.parent_phone,
+    form.delivery_method === 'home_delivery' ? 'Delivery: Home delivery — ' + form.delivery_address : 'Delivery: School desk collection',
+    form.notes ? 'Notes: ' + form.notes : ''
+  ].filter(Boolean).join('\n');
+
+  window.open('https://wa.me/919154321546?text=' + encodeURIComponent(messageLines), '_blank');
+};
 
       if (loadError) {
         return (
