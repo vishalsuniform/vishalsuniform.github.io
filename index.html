@@ -4009,6 +4009,7 @@ document.addEventListener('keydown', (e) => {
   const { data: orderNumber, error } = await supabaseClient.rpc('place_order', {
     p_school_id: selectedSchool.id,
     p_student_name: form.student_name,
+    p_class_section: form.class_section || null,
     p_parent_name: form.parent_name,
     p_parent_phone: form.parent_phone,
     p_parent_email: null,
