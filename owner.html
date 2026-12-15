@@ -639,6 +639,7 @@ function OrdersPanel() {
 
               <div className="text-sm text-gray-700 mb-2">
                 <div><span className="font-semibold">Parent:</span> {o.parent_name} · <span className="font-semibold">Student:</span> {o.student_name}</div>
+                {o.class_section && <div><span className="font-semibold">Class / Section:</span> {o.class_section}</div>}
                 <div><span className="font-semibold">Phone:</span> {o.parent_phone}</div>
                 {o.delivery_address && <div><span className="font-semibold">Address:</span> {o.delivery_address}</div>}
                 {o.notes && <div><span className="font-semibold">Notes:</span> {o.notes}</div>}
