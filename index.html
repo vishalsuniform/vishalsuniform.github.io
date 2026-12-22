@@ -3873,7 +3873,7 @@ document.addEventListener('keydown', (e) => {
       return (
         <article className="store-product-card rounded-2xl overflow-hidden flex flex-col">
           <div className="store-product-image">
-            <img src={product.image || 'https://images.pexels.com/photos/6347905/pexels-photo-6347905.jpeg?auto=compress&cs=tinysrgb&w=600'} alt={product.name} loading="lazy" onError={(event) => { event.currentTarget.src = 'https://images.pexels.com/photos/6347905/pexels-photo-6347905.jpeg?auto=compress&cs=tinysrgb&w=600'; }} />
+            <img src={product.image_url || product.image || 'https://images.pexels.com/photos/6347905/...
           </div>
           <div className="p-5 flex flex-1 flex-col">
             <div className="flex items-start justify-between gap-4 mb-2">
