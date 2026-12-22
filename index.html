@@ -4464,14 +4464,14 @@ document.addEventListener('keydown', (e) => {
 
   useEffect(() => { loadOrders(); }, []);
 
-  const updateStatus = async (order, field) => {
-    if (!supabaseClient) return;
-    setBusyId(order.id);
-    const { error } = await supabaseClient.from('orders').update({ [field]: true }).eq('id', order.id);
-    if (error) alert('Update failed: ' + error.message);
-    await loadOrders();
-    setBusyId(null);
-  };
+  const updateStatus = async (order, patch) => {
+  if (!supabaseClient) return;
+  setBusyId(order.id);
+  const { error } = await supabaseClient.from('orders').update(patch).eq('id', order.id);
+  if (error) alert('Update failed: ' + error.message);
+  await loadOrders();
+  setBusyId(null);
+};
 
   const deleteOrder = async (order) => {
     if (!supabaseClient) return;
@@ -4530,10 +4530,10 @@ document.addEventListener('keydown', (e) => {
           )}
 
           <div className="mt-4 flex flex-wrap gap-2">
-            <button disabled={busyId === order.id} onClick={() => updateStatus(order, 'is_paid')} className="rounded-lg bg-green-600 hover:bg-green-700 text-white px-3 py-2 text-sm font-semibold disabled:opacity-50">Mark Paid</button>
-            <button disabled={busyId === order.id} onClick={() => updateStatus(order, 'is_delivered')} className="rounded-lg bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 text-sm font-semibold disabled:opacity-50">Mark Delivered</button>
-            <button disabled={busyId === order.id} onClick={() => updateStatus(order, 'is_exchange')} className="rounded-lg bg-orange-500 hover:bg-orange-600 text-white px-3 py-2 text-sm font-semibold disabled:opacity-50">Exchange</button>
-            <button disabled={busyId === order.id} onClick={() => updateStatus(order, 'is_return')} className="rounded-lg bg-purple-600 hover:bg-purple-700 text-white px-3 py-2 text-sm font-semibold disabled:opacity-50">Return</button>
+          <button disabled={busyId === order.id} onClick={() => updateStatus(order, { payment_status: 'paid', status: 'confirmed' })} className="rounded-lg bg-green-600 hover:bg-green-700 text-white px-3 py-2 text-sm font-semibold disabled:opacity-50">Mark Paid</button>
+          <button disabled={busyId === order.id} onClick={() => updateStatus(order, { status: 'delivered' })} className="rounded-lg bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 text-sm font-semibold disabled:opacity-50">Mark Delivered</button>
+          <button disabled={busyId === order.id} onClick={() => updateStatus(order, { status: 'exchange_requested' })} className="rounded-lg bg-orange-500 hover:bg-orange-600 text-white px-3 py-2 text-sm font-semibold disabled:opacity-50">Exchange</button>
+          <button disabled={busyId === order.id} onClick={() => updateStatus(order, { status: 'returned' })} className="rounded-lg bg-purple-600 hover:bg-purple-700 text-white px-3 py-2 text-sm font-semibold disabled:opacity-50">Return</button>  
             <button disabled={busyId === order.id} onClick={() => deleteOrder(order)} className="rounded-lg bg-red-600 hover:bg-red-700 text-white px-3 py-2 text-sm font-semibold disabled:opacity-50">Delete</button>
           </div>
         </div>
