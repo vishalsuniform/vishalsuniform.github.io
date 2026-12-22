@@ -57,7 +57,11 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://vishalsuniform.com">
   
-    <!-- Google Analytics -->
+  <!-- Additional SEO Meta Tags -->
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+  <meta name="google-site-verification" content="ADD_YOUR_GOOGLE_SITE_VERIFICATION_HERE">
+  
+  <!-- Google Analytics -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-DVWPCDGNW5"></script>
   <script>
     window.dataLayer = window.dataLayer || [];
@@ -65,7 +69,7 @@
     gtag('js', new Date());
     gtag('config', 'G-DVWPCDGNW5');
   </script>
-  <!-- Preload Critical Resources -->
+  
   <!-- Structured Data for Local Business -->
   <script type="application/ld+json">
   {
@@ -102,6 +106,7 @@
     }
   }
   </script>
+  
   <!-- Preload Critical Resources -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -139,12 +144,11 @@
         }
       }
     }
-     </script>
-
+  </script>
   <!-- React & ReactDOM -->
   <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
   <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
-
+  
   <!-- Babel for JSX -->
   <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
@@ -2492,6 +2496,8 @@ document.addEventListener('keydown', (e) => {
       );
     };
 
+    const DEFAULT_SIZES = ['28', '30', '32', '34', '36', '38'];
+
     // ========== REACT COMPONENTS ==========
     
     // Error Boundary Component
@@ -3859,51 +3865,15 @@ document.addEventListener('keydown', (e) => {
       return null;
     };
     
-    const SizeGuideModal = ({ onClose }) => (
-      <div className="product-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="size-guide-title">
-        <div className="product-modal max-w-2xl">
-          <div className="p-6 md:p-8">
-            <div className="flex items-start justify-between gap-6 mb-6">
-              <div>
-                <p className="text-sm font-bold uppercase tracking-[0.18em] text-primary mb-2">Find the right fit</p>
-                <h2 id="size-guide-title" className="text-2xl font-bold text-gray-800 dark:text-white">School uniform size guide</h2>
-              </div>
-              <button onClick={onClose} className="text-gray-500 dark:text-gray-300 hover:text-gray-700 dark:hover:text-white hover-lift" aria-label="Close size guide">
-                <XIcon />
-              </button>
-            </div>
-            <p className="text-gray-600 dark:text-gray-300 mb-6">Measure over a light layer of clothing and choose the closest size. If the measurement falls between two sizes, choose the larger size for comfort.</p>
-            <div className="overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700">
-              <table className="w-full text-left text-sm">
-                <thead className="bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-200">
-                  <tr><th className="px-4 py-3">Size</th><th className="px-4 py-3">Chest</th><th className="px-4 py-3">Waist</th><th className="px-4 py-3">Best for</th></tr>
-                </thead>
-                <tbody className="divide-y divide-gray-200 dark:divide-gray-700 text-gray-600 dark:text-gray-300">
-                  <tr><td className="px-4 py-3 font-semibold">28</td><td className="px-4 py-3">28 in</td><td className="px-4 py-3">24 in</td><td className="px-4 py-3">Small build</td></tr>
-                  <tr><td className="px-4 py-3 font-semibold">30</td><td className="px-4 py-3">30 in</td><td className="px-4 py-3">26 in</td><td className="px-4 py-3">Growing child</td></tr>
-                  <tr><td className="px-4 py-3 font-semibold">32</td><td className="px-4 py-3">32 in</td><td className="px-4 py-3">28 in</td><td className="px-4 py-3">Regular fit</td></tr>
-                  <tr><td className="px-4 py-3 font-semibold">34</td><td className="px-4 py-3">34 in</td><td className="px-4 py-3">30 in</td><td className="px-4 py-3">Comfort fit</td></tr>
-                  <tr><td className="px-4 py-3 font-semibold">36</td><td className="px-4 py-3">36 in</td><td className="px-4 py-3">32 in</td><td className="px-4 py-3">Large build</td></tr>
-                  <tr><td className="px-4 py-3 font-semibold">38</td><td className="px-4 py-3">38 in</td><td className="px-4 py-3">34 in</td><td className="px-4 py-3">Extra room</td></tr>
-                </tbody>
-              </table>
-            </div>
-            <div className="mt-6 rounded-xl bg-blue-50 dark:bg-slate-800 p-4 text-sm text-gray-700 dark:text-gray-300">
-              Need help before ordering? Contact us and share the child's height, chest, and waist measurements.
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-
-    const StoreProductCard = ({ product, onAdd, onSizeGuide }) => {
+    const StoreProductCard = ({ product, onAdd }) => {
       const [selectedSizeId, setSelectedSizeId] = useState(product.sizes[0] ? product.sizes[0].id : null);
+      const [showChart, setShowChart] = useState(false);
       const selectedSize = product.sizes.find((size) => size.id === selectedSizeId) || product.sizes[0];
 
       return (
         <article className="store-product-card rounded-2xl overflow-hidden flex flex-col">
           <div className="store-product-image">
-            <img src={product.image_url || product.image || 'https://images.pexels.com/photos/6347905/pexels-photo-6347905.jpeg?auto=compress&cs=tinysrgb&w=600'} alt={product.name} loading="lazy" onError={(event) => { event.currentTarget.src = 'https://images.pexels.com/photos/6347905/pexels-photo-6347905.jpeg?auto=compress&cs=tinysrgb&w=600'; }} />
+            <img src={product.image || 'https://images.pexels.com/photos/6347905/pexels-photo-6347905.jpeg?auto=compress&cs=tinysrgb&w=600'} alt={product.name} loading="lazy" onError={(event) => { event.currentTarget.src = 'https://images.pexels.com/photos/6347905/pexels-photo-6347905.jpeg?auto=compress&cs=tinysrgb&w=600'; }} />
           </div>
           <div className="p-5 flex flex-1 flex-col">
             <div className="flex items-start justify-between gap-4 mb-2">
@@ -3922,7 +3892,12 @@ document.addEventListener('keydown', (e) => {
                 <button onClick={() => onAdd(product, selectedSize)} className="rounded-lg bg-primary hover:bg-primary-dark px-4 py-3 font-bold text-white">Add to cart</button>
               </div>
             )}
-            <button onClick={onSizeGuide} className="mt-3 self-start text-sm font-semibold text-primary hover:text-primary-dark">View size guide</button>
+            {product.size_chart && (
+              <div className="mt-3">
+                <button onClick={() => setShowChart(!showChart)} className="self-start text-sm font-semibold text-primary hover:text-primary-dark">{showChart ? 'Hide size guide' : 'Size guide for this item'}</button>
+                {showChart && <pre className="mt-2 whitespace-pre-wrap rounded-lg bg-gray-50 dark:bg-gray-900 border border-gray-100 dark:border-gray-700 p-3 text-sm leading-relaxed text-gray-700 dark:text-gray-200 font-sans">{product.size_chart}</pre>}
+              </div>
+            )}
           </div>
         </article>
       );
@@ -3933,22 +3908,29 @@ document.addEventListener('keydown', (e) => {
       const [loadError, setLoadError] = useState('');
       const [selectedSchoolId, setSelectedSchoolId] = useState(null);
       const [cart, setCart] = useState([]);
-      const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
+      const [branches, setBranches] = useState([]);
+      const [selectedBranchId, setSelectedBranchId] = useState('');
       const [checkoutOpen, setCheckoutOpen] = useState(false);
-      const [form, setForm] = useState({ parent_name: '', student_name: '', parent_phone: '', class_section: '', delivery_method: 'home_delivery', delivery_address: '', notes: '' });
-  const [orderResult, setOrderResult] = useState(null);
+      const [form, setForm] = useState({ parent_name: '', student_name: '', class_section: '', parent_phone: '', delivery_method: 'home_delivery', delivery_address: '', notes: '' });
+
       useEffect(() => {
         let active = true;
         const loadSchools = async () => {
           if (!supabaseClient) { if (active) setLoadError('The store is not connected to the catalogue yet. Please try again shortly.'); return; }
           const { data, error } = await supabaseClient
             .from('schools')
-            .select('id, name, color, logo_url, is_active, sort_order, products(id, name, description, image_url, is_active, sort_order, product_sizes(id, size_label, price, sort_order))')
+            .select('id, name, color, logo_url, is_active, sort_order, products(id, name, description, image_url, size_chart, is_active, sort_order, product_sizes(id, size_label, price, sort_order))')
             .eq('is_active', true)
             .eq('products.is_active', true)
             .order('sort_order');
           if (!active) return;
           if (error || !data) { setLoadError('The school catalogue could not be loaded. Please refresh the page.'); return; }
+          const { data: branchData } = await supabaseClient
+            .from('school_branches')
+            .select('id, school_id, name, is_active, sort_order')
+            .eq('is_active', true)
+            .order('sort_order');
+          if (active) setBranches(branchData || []);
           setSchools(data.map((school) => ({
             ...school,
             products: (school.products || [])
@@ -3965,6 +3947,7 @@ document.addEventListener('keydown', (e) => {
       }, []);
 
       const selectedSchool = schools ? schools.find((school) => school.id === selectedSchoolId) : null;
+      const schoolBranches = branches.filter((branch) => branch.school_id === selectedSchoolId);
       const cartTotal = cart.reduce((total, item) => total + item.size.price * item.quantity, 0);
       const cartCount = cart.reduce((total, item) => total + item.quantity, 0);
 
@@ -3972,7 +3955,7 @@ document.addEventListener('keydown', (e) => {
         setSelectedSchoolId(schoolId);
         setCart([]);
         setCheckoutOpen(false);
-        setOrderResult(null);
+        setSelectedBranchId('');
         window.scrollTo(0, 0);
       };
 
@@ -3998,50 +3981,50 @@ document.addEventListener('keydown', (e) => {
       const setField = (field, value) => setForm((current) => ({ ...current, [field]: value }));
 
       const handleCheckout = async (event) => {
-  event.preventDefault();
-  if (!cart.length) return;
-
-  const items = cart.map((item) => ({
-    size_id: item.size.id,
-    quantity: item.quantity,
-  }));
-
-  const { data: orderNumber, error } = await supabaseClient.rpc('place_order', {
-    p_school_id: selectedSchool.id,
-    p_student_name: form.student_name,
-    p_class_section: form.class_section || null,
-    p_parent_name: form.parent_name,
-    p_parent_phone: form.parent_phone,
-    p_parent_email: null,
-    p_delivery_method: form.delivery_method,
-    p_delivery_address: form.delivery_method === 'home_delivery' ? form.delivery_address : '',
-    p_notes: form.notes || '',
-    p_items: items,
-  });
-
-  if (error || !orderNumber) {
-    alert('Could not save the order: ' + (error?.message || 'Please try again.'));
-    return;
-  }
-
-  const total = cart.reduce((sum, item) => sum + item.size.price * item.quantity, 0);
-  const messageLines = [
-    'New uniform order — ' + selectedSchool.name,
-    'Order: ' + orderNumber,
-    '',
-    ...cart.map((item) => '• ' + item.product.name + ' (Size ' + item.size.size_label + ') × ' + item.quantity + ' — ' + formatINR(item.size.price * item.quantity)),
-    '',
-    'Total: ' + formatINR(total),
-    '',
-    'Parent name: ' + form.parent_name,
-    'Student name: ' + form.student_name,
-    'Phone: ' + form.parent_phone,
-    form.delivery_method === 'home_delivery' ? 'Delivery: Home delivery — ' + form.delivery_address : 'Delivery: School desk collection',
-    form.notes ? 'Notes: ' + form.notes : ''
-  ].filter(Boolean).join('\n');
-
-  window.open('https://wa.me/919154321546?text=' + encodeURIComponent(messageLines), '_blank');
-};
+        event.preventDefault();
+        if (!cart.length) return;
+        const selectedBranch = schoolBranches.find((branch) => branch.id === selectedBranchId);
+        if (schoolBranches.length > 0 && !selectedBranch) {
+          alert('Please choose your school branch first.');
+          return;
+        }
+        const items = cart.map((item) => ({ size_id: item.size.id, quantity: item.quantity }));
+        let orderNumber = null;
+        if (supabaseClient) {
+          const { data, error } = await supabaseClient.rpc('place_order', {
+            p_school_id: selectedSchool.id,
+            p_student_name: form.student_name,
+            p_class_section: form.class_section || null,
+            p_parent_name: form.parent_name,
+            p_parent_phone: form.parent_phone,
+            p_parent_email: null,
+            p_delivery_method: form.delivery_method,
+            p_delivery_address: form.delivery_method === 'home_delivery' ? form.delivery_address : '',
+            p_notes: form.notes || '',
+            p_items: items,
+            p_branch_name: selectedBranch ? selectedBranch.name : null
+          });
+          if (error || !data) { alert('Could not save the order: ' + (error?.message || 'Please try again.')); return; }
+          orderNumber = data;
+        }
+        const messageLines = [
+          'New uniform order' + (orderNumber ? ' — ' + orderNumber : ''),
+          '',
+          'School: ' + selectedSchool.name,
+          selectedBranch ? 'Branch: ' + selectedBranch.name : '',
+          ...cart.map((item) => '• ' + item.product.name + ' (Size ' + item.size.size_label + ') × ' + item.quantity + ' — ' + formatINR(item.size.price * item.quantity)),
+          '',
+          'Total: ' + formatINR(cartTotal),
+          '',
+          'Parent name: ' + form.parent_name,
+          'Student name: ' + form.student_name,
+          form.class_section ? 'Class/Section: ' + form.class_section : '',
+          'Phone: ' + form.parent_phone,
+          form.delivery_method === 'home_delivery' ? 'Delivery: Home delivery — ' + form.delivery_address : 'Delivery: School desk collection',
+          form.notes ? 'Notes: ' + form.notes : ''
+        ].filter(Boolean).join('\n');
+        window.open('https://wa.me/919154321546?text=' + encodeURIComponent(messageLines), '_blank');
+      };
 
       if (loadError) {
         return (
@@ -4107,7 +4090,7 @@ document.addEventListener('keydown', (e) => {
               <div className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-5">
                 {[
                   ['Choose your school', 'Only the correct school catalogue appears.'],
-                  ['Pick the right size', 'Use the built-in size guide before adding items.'],
+                  ['Pick the right size', 'Every item shows its own size guide from the school.'],
                   ['Order with confidence', 'Home delivery or collect at the school desk — exchanges are easy too.']
                 ].map(([title, description], index) => (
                   <div key={title} className="flex gap-4 rounded-2xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-5">
@@ -4140,16 +4123,16 @@ document.addEventListener('keydown', (e) => {
                   <p className="text-sm font-bold uppercase tracking-[0.18em] text-primary mb-2">Step 3 of 3</p>
                   <h2 className="text-3xl font-bold text-gray-800 dark:text-white">Delivery details</h2>
                   <p className="mt-3 text-gray-600 dark:text-gray-300">Fill this in, and WhatsApp will open with your complete order ready to send to our team.</p>
-<form onSubmit={handleCheckout} className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-4">
-  <input required value={form.parent_name} onChange={(e) => setField('parent_name', e.target.value)} placeholder="Parent name" className="rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-900 dark:text-white px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary" />
-  <input required value={form.student_name} onChange={(e) => setField('student_name', e.target.value)} placeholder="Student name" className="rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-900 dark:text-white px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary" />
-  <input value={form.class_section} onChange={(e) => setField('class_section', e.target.value)} placeholder="Class / Section (e.g. 6-D, 6-Richards)" className="rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-900 dark:text-white px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary" />
-  <input required type="tel" value={form.parent_phone} onChange={(e) => setField('parent_phone', e.target.value)} placeholder="Phone number" className="rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-900 dark:text-white px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary" />
-  <select value={form.delivery_method} onChange={(e) => setField('delivery_method', e.target.value)} className="md:col-span-2 rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-900 dark:text-white px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary"><option value="home_delivery">Home delivery</option><option value="school_desk">School desk collection</option></select>
-  {form.delivery_method === 'home_delivery' && <textarea required value={form.delivery_address} onChange={(e) => setField('delivery_address', e.target.value)} placeholder="Delivery address" rows="4" className="md:col-span-2 rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-900 dark:text-white px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary resize-none"></textarea>}
-  <textarea value={form.notes} onChange={(e) => setField('notes', e.target.value)} placeholder="Notes for us (optional)" rows="2" className="md:col-span-2 rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-900 dark:text-white px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary resize-none"></textarea>
-  <button type="submit" className="md:col-span-2 rounded-lg bg-[#25D366] hover:bg-[#1da851] px-6 py-4 font-bold text-white">Send order on WhatsApp</button>
-</form>
+                  <form onSubmit={handleCheckout} className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <input required value={form.parent_name} onChange={(e) => setField('parent_name', e.target.value)} placeholder="Parent name" className="rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-900 dark:text-white px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary" />
+                    <input required value={form.student_name} onChange={(e) => setField('student_name', e.target.value)} placeholder="Student name" className="rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-900 dark:text-white px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary" />
+                    <input required type="tel" value={form.parent_phone} onChange={(e) => setField('parent_phone', e.target.value)} placeholder="Phone number" className="rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-900 dark:text-white px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary" />
+                    <input value={form.class_section} onChange={(e) => setField('class_section', e.target.value)} placeholder="Class / Section (e.g. 6-D)" className="rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-900 dark:text-white px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary" />
+                    <select value={form.delivery_method} onChange={(e) => setField('delivery_method', e.target.value)} className="md:col-span-2 rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-900 dark:text-white px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary"><option value="home_delivery">Home delivery</option><option value="school_desk">School desk collection</option></select>
+                    {form.delivery_method === 'home_delivery' && <textarea required value={form.delivery_address} onChange={(e) => setField('delivery_address', e.target.value)} placeholder="Delivery address" rows="4" className="md:col-span-2 rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-900 dark:text-white px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary resize-none"></textarea>}
+                    <textarea value={form.notes} onChange={(e) => setField('notes', e.target.value)} placeholder="Notes for us (optional)" rows="2" className="md:col-span-2 rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-900 dark:text-white px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary resize-none"></textarea>
+                    <button type="submit" className="md:col-span-2 rounded-lg bg-[#25D366] hover:bg-[#1da851] px-6 py-4 font-bold text-white">Send order on WhatsApp</button>
+                  </form>
                 </div>
                 <div className="store-cart-panel rounded-3xl bg-slate-900 text-white p-6 h-fit">
                   <p className="text-sm font-bold uppercase tracking-[0.18em] text-blue-200">Order summary</p>
@@ -4163,8 +4146,19 @@ document.addEventListener('keydown', (e) => {
               </section>
             ) : (
               <section>
-                <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 mb-8"><div><p className="text-sm font-bold uppercase tracking-[0.18em] text-primary mb-2">Step 2 of 3</p><h2 className="text-3xl font-bold text-gray-800 dark:text-white">Choose the uniform items</h2><p className="mt-2 text-gray-600 dark:text-gray-300">Every item below belongs to {selectedSchool.name}.</p></div><button onClick={() => setSizeGuideOpen(true)} className="rounded-lg border border-primary px-5 py-3 font-bold text-primary hover:bg-blue-50 dark:hover:bg-slate-800">Open size guide</button></div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">{selectedSchool.products.map((product) => <StoreProductCard key={product.id} product={product} onAdd={addToCart} onSizeGuide={() => setSizeGuideOpen(true)} />)}</div>
+                <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 mb-8"><div><p className="text-sm font-bold uppercase tracking-[0.18em] text-primary mb-2">Step 2 of 3</p><h2 className="text-3xl font-bold text-gray-800 dark:text-white">Choose the uniform items</h2><p className="mt-2 text-gray-600 dark:text-gray-300">Every item below belongs to {selectedSchool.name}.</p></div></div>
+                {schoolBranches.length > 0 && (
+                  <div className="mb-8 rounded-2xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-5">
+                    <label className="block text-sm font-semibold text-gray-700 dark:text-gray-200 max-w-md">
+                      Select your branch
+                      <select value={selectedBranchId} onChange={(event) => setSelectedBranchId(event.target.value)} className="mt-2 w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-3 text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary">
+                        <option value="">Choose branch…</option>
+                        {schoolBranches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
+                      </select>
+                    </label>
+                  </div>
+                )}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">{selectedSchool.products.map((product) => <StoreProductCard key={product.id} product={product} onAdd={addToCart} />)}</div>
                 {cart.length > 0 && (
                   <div className="mt-10 rounded-2xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-6">
                     <h3 className="text-xl font-bold text-gray-800 dark:text-white">Your cart</h3>
@@ -4189,7 +4183,6 @@ document.addEventListener('keydown', (e) => {
             )}
           </main>
           {!checkoutOpen && <aside className="fixed bottom-5 left-1/2 -translate-x-1/2 z-30 w-[calc(100%-2rem)] max-w-3xl rounded-2xl bg-slate-900 text-white shadow-2xl px-5 py-4 flex flex-col sm:flex-row items-center justify-between gap-4"><div><p className="font-bold">{cartCount} {cartCount === 1 ? 'item' : 'items'} in your cart</p><p className="text-sm text-slate-300">{cartCount ? `Total ${formatINR(cartTotal)}` : 'Add your school uniform items to begin'}</p></div><button disabled={!cartCount} onClick={() => { setCheckoutOpen(true); window.scrollTo(0, 0); }} className="rounded-lg bg-amber-400 px-5 py-3 font-bold text-slate-900 disabled:cursor-not-allowed disabled:opacity-50">Review cart and continue</button></aside>}
-          {sizeGuideOpen && <SizeGuideModal onClose={() => setSizeGuideOpen(false)} />}
         </div>
       );
     };
@@ -4244,6 +4237,68 @@ document.addEventListener('keydown', (e) => {
       );
     };
 
+    const BranchEditor = ({ school, onSaved }) => {
+      const [rows, setRows] = useState([]);
+      const [newName, setNewName] = useState('');
+      const [busy, setBusy] = useState(false);
+
+      const load = async () => {
+        const { data } = await supabaseClient
+          .from('school_branches')
+          .select('id, school_id, name, is_active, sort_order')
+          .eq('school_id', school.id)
+          .order('sort_order');
+        setRows(data || []);
+      };
+
+      useEffect(() => { load(); }, [school.id]);
+
+      const addBranch = async () => {
+        if (!newName.trim() || busy) return;
+        setBusy(true);
+        await supabaseClient.from('school_branches').insert({ school_id: school.id, name: newName.trim(), sort_order: rows.length + 1 });
+        setNewName('');
+        setBusy(false);
+        load();
+        onSaved();
+      };
+
+      const saveRow = async (row, changes) => {
+        setBusy(true);
+        await supabaseClient.from('school_branches').update(changes).eq('id', row.id);
+        setBusy(false);
+        load();
+        onSaved();
+      };
+
+      const removeRow = async (row) => {
+        setBusy(true);
+        await supabaseClient.from('school_branches').delete().eq('id', row.id);
+        setBusy(false);
+        load();
+        onSaved();
+      };
+
+      return (
+        <div className="mt-3 rounded-xl bg-gray-50 dark:bg-gray-900 p-4">
+          <p className="text-sm font-bold text-gray-800 dark:text-white mb-2">Branches (optional — for schools with multiple branches)</p>
+          <div className="space-y-2">
+            {rows.map((row) => (
+              <div key={row.id} className="flex items-center gap-2">
+                <input defaultValue={row.name} onBlur={(e) => { if (e.target.value.trim() && e.target.value !== row.name) saveRow(row, { name: e.target.value.trim() }); }} className="flex-1 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 dark:text-white px-3 py-2 text-sm" aria-label="Branch name" />
+                <button onClick={() => saveRow(row, { is_active: !row.is_active })} className={`rounded-lg px-3 py-2 text-xs font-bold ${row.is_active ? 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-200' : 'bg-gray-100 text-gray-600 dark:bg-gray-900 dark:text-gray-300'}`}>{row.is_active ? 'Shown' : 'Hidden'}</button>
+                <button onClick={() => removeRow(row)} className="rounded-lg border border-red-300 dark:border-red-700 px-3 py-2 text-sm font-bold text-red-600 dark:text-red-300" aria-label="Remove branch">Remove</button>
+              </div>
+            ))}
+          </div>
+          <div className="mt-3 flex items-center gap-2">
+            <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Branch name (e.g. Gachibowli)" className="flex-1 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 dark:text-white px-3 py-2 text-sm" />
+            <button onClick={addBranch} disabled={busy} className="rounded-lg bg-primary hover:bg-primary-dark px-4 py-2 text-sm font-bold text-white disabled:opacity-50">Add branch</button>
+          </div>
+        </div>
+      );
+    };
+
     const OwnerCatalog = () => {
       const [schools, setSchools] = useState(null);
       const [newSchool, setNewSchool] = useState({ name: '', color: '#0f4c5c' });
@@ -4254,7 +4309,7 @@ document.addEventListener('keydown', (e) => {
       const load = async () => {
         const { data } = await supabaseClient
           .from('schools')
-          .select('id, name, color, is_active, sort_order, products(id, name, description, image_url, is_active, sort_order, product_sizes(id, size_label, price, sort_order))')
+          .select('id, name, color, is_active, sort_order, products(id, name, description, image_url, size_chart, is_active, sort_order, product_sizes(id, size_label, price, sort_order))')
           .order('sort_order');
         setSchools(data || []);
       };
@@ -4337,6 +4392,8 @@ document.addEventListener('keydown', (e) => {
                   </div>
                 </div>
 
+                <BranchEditor school={school} onSaved={() => {}} />
+
                 <div className="mt-5 space-y-5">
                   {school.products.map((product) => (
                     <div key={product.id} className="rounded-xl border border-gray-100 dark:border-gray-700 p-4">
@@ -4346,6 +4403,7 @@ document.addEventListener('keydown', (e) => {
                           <input defaultValue={product.name} onBlur={(e) => { if (e.target.value.trim() && e.target.value !== product.name) patchProduct(product.id, { name: e.target.value.trim() }); }} placeholder="Product name" className="rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 dark:text-white px-3 py-2 text-sm" />
                           <input defaultValue={product.image_url || ''} onBlur={(e) => { if (e.target.value !== (product.image_url || '')) patchProduct(product.id, { image_url: e.target.value.trim() || null }); }} placeholder="Photo link (https://…)" className="rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 dark:text-white px-3 py-2 text-sm" />
                           <textarea defaultValue={product.description || ''} onBlur={(e) => { if (e.target.value !== (product.description || '')) patchProduct(product.id, { description: e.target.value.trim() || null }); }} placeholder="Description" rows="2" className="md:col-span-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 dark:text-white px-3 py-2 text-sm resize-none" />
+                          <textarea defaultValue={product.size_chart || ''} onBlur={(e) => { if (e.target.value !== (product.size_chart || '')) patchProduct(product.id, { size_chart: e.target.value.trim() || null }); }} placeholder="Size guide for this item (one line per size, e.g. Size 28 — fits height 42–44 in)" rows="3" className="md:col-span-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 dark:text-white px-3 py-2 text-sm resize-none" />
                         </div>
                       </div>
                       <SizeEditor product={product} onSaved={load} />
@@ -4394,7 +4452,7 @@ document.addEventListener('keydown', (e) => {
       }, []);
 
       if (isOwner === null) return <div className="container mx-auto px-4 py-24 text-center text-gray-600 dark:text-gray-300">Checking access…</div>;
-      if (!isOwner) return <OwnerLogin />;
+      if (!isOwner) return <div className="container mx-auto px-4 py-14 max-w-md"><h1 className="text-2xl font-bold text-gray-800 dark:text-white text-center mb-6">Owner sign in</h1><AuthPanel onSuccess={() => window.location.reload()} /></div>;
 
       return (
         <div className="container mx-auto px-4 py-14 md:py-20">
