@@ -4434,6 +4434,114 @@ document.addEventListener('keydown', (e) => {
       );
     };
 
+    const OwnerOrders = () => {
+  const [orders, setOrders] = useState([]);
+  const [items, setItems] = useState({});
+  const [loading, setLoading] = useState(true);
+  const [busyId, setBusyId] = useState(null);
+
+  const loadOrders = async () => {
+    if (!supabaseClient) { setLoading(false); return; }
+    setLoading(true);
+    const { data: orderRows, error: oErr } = await supabaseClient
+      .from('orders')
+      .select('*')
+      .order('created_at', { ascending: false });
+    if (oErr) { console.error(oErr); setLoading(false); return; }
+    const { data: itemRows, error: iErr } = await supabaseClient
+      .from('order_items')
+      .select('*');
+    if (iErr) console.error(iErr);
+    const grouped = {};
+    (itemRows || []).forEach(it => {
+      if (!grouped[it.order_id]) grouped[it.order_id] = [];
+      grouped[it.order_id].push(it);
+    });
+    setOrders(orderRows || []);
+    setItems(grouped);
+    setLoading(false);
+  };
+
+  useEffect(() => { loadOrders(); }, []);
+
+  const updateStatus = async (order, field) => {
+    if (!supabaseClient) return;
+    setBusyId(order.id);
+    const { error } = await supabaseClient.from('orders').update({ [field]: true }).eq('id', order.id);
+    if (error) alert('Update failed: ' + error.message);
+    await loadOrders();
+    setBusyId(null);
+  };
+
+  const deleteOrder = async (order) => {
+    if (!supabaseClient) return;
+    if (!window.confirm('Delete this order permanently?')) return;
+    setBusyId(order.id);
+    await supabaseClient.from('order_items').delete().eq('order_id', order.id);
+    const { error } = await supabaseClient.from('orders').delete().eq('id', order.id);
+    if (error) alert('Delete failed: ' + error.message);
+    await loadOrders();
+    setBusyId(null);
+  };
+
+  if (loading) return <div className="py-12 text-center text-gray-500">Loading orders…</div>;
+
+  if (!orders.length) return (
+    <div className="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-8 text-center text-gray-500 dark:text-gray-400">
+      No orders yet.
+    </div>
+  );
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <p className="text-sm text-gray-500 dark:text-gray-400">{orders.length} order(s)</p>
+        <button onClick={loadOrders} className="rounded-lg border border-gray-300 dark:border-gray-600 px-4 py-2 text-sm font-semibold hover:bg-gray-50 dark:hover:bg-gray-700">Refresh</button>
+      </div>
+      {orders.map(order => (
+        <div key={order.id} className="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-5">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className="font-bold text-gray-900 dark:text-white">{order.order_number || order.id}</p>
+              <p className="text-sm text-gray-600 dark:text-gray-300">
+                {order.parent_name || '—'} · {order.parent_phone || '—'}
+                {order.student_name ? ` · Student: ${order.student_name}` : ''}
+                {order.class_section ? ` · Class: ${order.class_section}` : ''}
+                {order.branch_name ? ` · Branch: ${order.branch_name}` : ''}
+              </p>
+              {order.created_at && <p className="text-xs text-gray-400">{new Date(order.created_at).toLocaleString()}</p>}
+            </div>
+            <div className="text-right">
+              <p className="font-bold text-primary">{formatINR(order.total_amount)}</p>
+              {order.status && <p className="text-xs text-gray-500">{order.status}</p>}
+            </div>
+          </div>
+
+          {(items[order.id] || []).length > 0 && (
+            <ul className="mt-3 border-t border-gray-100 dark:border-gray-700 pt-3 space-y-1">
+              {(items[order.id] || []).map(it => (
+                <li key={it.id} className="text-sm text-gray-700 dark:text-gray-300">
+                  {it.product_name} {it.size_label ? `(Size ${it.size_label})` : ''}
+                  {it.quantity ? ` × ${it.quantity}` : ''}
+                  {it.unit_price != null ? ` — ${formatINR(it.unit_price)}` : (it.price != null ? ` — ${formatINR(it.price)}` : '')}
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button disabled={busyId === order.id} onClick={() => updateStatus(order, 'is_paid')} className="rounded-lg bg-green-600 hover:bg-green-700 text-white px-3 py-2 text-sm font-semibold disabled:opacity-50">Mark Paid</button>
+            <button disabled={busyId === order.id} onClick={() => updateStatus(order, 'is_delivered')} className="rounded-lg bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 text-sm font-semibold disabled:opacity-50">Mark Delivered</button>
+            <button disabled={busyId === order.id} onClick={() => updateStatus(order, 'is_exchange')} className="rounded-lg bg-orange-500 hover:bg-orange-600 text-white px-3 py-2 text-sm font-semibold disabled:opacity-50">Exchange</button>
+            <button disabled={busyId === order.id} onClick={() => updateStatus(order, 'is_return')} className="rounded-lg bg-purple-600 hover:bg-purple-700 text-white px-3 py-2 text-sm font-semibold disabled:opacity-50">Return</button>
+            <button disabled={busyId === order.id} onClick={() => deleteOrder(order)} className="rounded-lg bg-red-600 hover:bg-red-700 text-white px-3 py-2 text-sm font-semibold disabled:opacity-50">Delete</button>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+};
+
     const OwnerDashboard = ({ onExit }) => {
       const [isOwner, setIsOwner] = useState(null);
       const [tab, setTab] = useState('orders');
@@ -4461,9 +4569,10 @@ document.addEventListener('keydown', (e) => {
               <button onClick={async () => { await supabaseClient.auth.signOut(); onExit(); }} className="rounded-lg border border-gray-300 dark:border-gray-600 px-5 py-3 font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800">Sign out</button>
             </div>
             <div className="flex gap-2 mb-8">
-              <button onClick={() => setTab('catalog')} className={`rounded-lg px-5 py-3 font-bold text-sm bg-primary text-white`}>Manage catalogue</button>
-            </div>
-            {tab === 'catalog' ? <OwnerCatalog /> : <OwnerCatalog />}
+          <button onClick={() => setTab('catalog')} className={`rounded-lg px-5 py-3 font-bold text-sm ${tab === 'catalog' ? 'bg-primary text-white' : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200'}`}>Manage catalogue</button>
+          <button onClick={() => setTab('orders')} className={`rounded-lg px-5 py-3 font-bold text-sm ${tab === 'orders' ? 'bg-primary text-white' : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200'}`}>Orders</button>
+        </div>
+        {tab === 'catalog' ? <OwnerCatalog /> : <OwnerOrders />} 
           </div>
         </div>
       );
